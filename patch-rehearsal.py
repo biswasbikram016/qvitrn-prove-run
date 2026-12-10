@@ -33,20 +33,32 @@ if old_call not in text:
     raise SystemExit("call needle missing")
 text = text.replace(old_call, new_call, 1)
 
-old_app = """const state = await providers.publicDataProvider.queryContractState(address);
+old_app = """async function appOf(providers, mod, address, accounts) {
+  const state = await providers.publicDataProvider.queryContractState(address);
   if (!state) return null;
   const view = mod.ledger(state.data);"""
-new_app = """const read = await providers.publicDataProvider.queryContractState(address);
-  const charged = read?.contractState?.data ?? read?.data ?? null;
-  if (!charged) {
-    log(`state not ready: ${read ? Object.keys(read).join(",") : "none"}`);
+new_app = """async function appOf(providers, mod, address, accounts) {
+  const config = previewConfigFromEnv();
+  const res = await fetch(config.indexer, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      query: "query($a: HexEncoded!){ contract(address:$a){ state } }",
+      variables: { a: address },
+    }),
+  });
+  const body = await res.json();
+  const hex = body.data?.contract?.state;
+  if (!hex) {
+    log(`state not ready: ${body.errors ? JSON.stringify(body.errors).slice(0, 160) : "no hex"}`);
     return null;
   }
   let view;
   try {
-    view = mod.ledger(charged);
+    const decoded = ledger.ContractState.deserialize(Uint8Array.from(Buffer.from(hex, "hex")));
+    view = mod.ledger(decoded.data);
   } catch (error) {
-    log(`state not ready: ${String(error?.message || error).slice(0, 160)}`);
+    log(`state decode failed: ${String(error?.message || error).slice(0, 200)}`);
     return null;
   }"""
 if old_app not in text:
@@ -54,7 +66,7 @@ if old_app not in text:
 text = text.replace(old_app, new_app, 1)
 old_cursor = "const cursor = view?.accounts?.[0]?.cursor;"
 new_cursor = """const cursor = view?.accounts?.[0]?.cursor;
-      log(`cursor ${cursor ? cursor.slice(0, 12) : "none"} registered=${view?.accounts?.[0]?.registered ?? false}`);"""
+      log(`cursor ${cursor ? cursor.slice(0, 12) : "none"} registered=${view?.accounts?.[0]?.registered ?? false} bal=${view?.accounts?.[0]?.balance ?? "?"}`);"""
 if old_cursor not in text:
     raise SystemExit("cursor needle missing")
 text = text.replace(old_cursor, new_cursor, 1)
