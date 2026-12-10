@@ -33,11 +33,18 @@ if old_call not in text:
     raise SystemExit("call needle missing")
 text = text.replace(old_call, new_call, 1)
 
-old_app = "if (!state) return null;\n  const view = mod.ledger(state.data);"
-new_app = """if (!state?.data) return null;
+old_app = """const state = await providers.publicDataProvider.queryContractState(address);
+  if (!state) return null;
+  const view = mod.ledger(state.data);"""
+new_app = """const read = await providers.publicDataProvider.queryContractState(address);
+  const charged = read?.contractState?.data ?? read?.data ?? null;
+  if (!charged) {
+    log(`state not ready: ${read ? Object.keys(read).join(",") : "none"}`);
+    return null;
+  }
   let view;
   try {
-    view = mod.ledger(state.data);
+    view = mod.ledger(charged);
   } catch (error) {
     log(`state not ready: ${String(error?.message || error).slice(0, 160)}`);
     return null;
@@ -45,7 +52,15 @@ new_app = """if (!state?.data) return null;
 if old_app not in text:
     raise SystemExit("appOf needle missing")
 text = text.replace(old_app, new_app, 1)
-
-text = text.replace("const deadline = Date.now() + 180_000;", "const deadline = Date.now() + 300_000;", 1)
+old_cursor = "const cursor = view?.accounts?.[0]?.cursor;"
+new_cursor = """const cursor = view?.accounts?.[0]?.cursor;
+      log(`cursor ${cursor ? cursor.slice(0, 12) : "none"} registered=${view?.accounts?.[0]?.registered ?? false}`);"""
+if old_cursor not in text:
+    raise SystemExit("cursor needle missing")
+text = text.replace(old_cursor, new_cursor, 1)
+needle_deadline = "const deadline = Date.now() + 180_000;"
+if text.count(needle_deadline) != 1:
+    raise SystemExit(f"deadline count {text.count(needle_deadline)}")
+text = text.replace(needle_deadline, "const deadline = Date.now() + 300_000;", 1)
 p.write_text(text)
 print("patched")
