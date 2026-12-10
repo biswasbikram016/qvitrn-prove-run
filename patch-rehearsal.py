@@ -15,7 +15,7 @@ new_call = """function restartProofServer() {
   log("restarting proof server");
   try { execFileSync("docker", ["restart", "proof-server"], { stdio: "ignore" }); }
   catch { log("proof server restart failed"); }
-  const deadline = Date.now() + 180_000;
+  const deadline = Date.now() + 120_000;
   while (Date.now() < deadline) {
     try {
       execFileSync("curl", ["-sf", "--max-time", "2", "http://127.0.0.1:6300/version"], { stdio: "ignore" });
@@ -58,9 +58,11 @@ new_cursor = """const cursor = view?.accounts?.[0]?.cursor;
 if old_cursor not in text:
     raise SystemExit("cursor needle missing")
 text = text.replace(old_cursor, new_cursor, 1)
-needle_deadline = "const deadline = Date.now() + 180_000;"
-if text.count(needle_deadline) != 1:
-    raise SystemExit(f"deadline count {text.count(needle_deadline)}")
-text = text.replace(needle_deadline, "const deadline = Date.now() + 300_000;", 1)
+needle_deadline = """const deadline = Date.now() + 180_000;
+    while (Date.now() < deadline) {
+      const view = await appOf"""
+if needle_deadline not in text:
+    raise SystemExit("cursor deadline missing")
+text = text.replace(needle_deadline, needle_deadline.replace("180_000", "300_000"), 1)
 p.write_text(text)
 print("patched")
