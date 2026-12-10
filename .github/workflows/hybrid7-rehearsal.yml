@@ -23,7 +23,9 @@ jobs:
           mkdir -p "$HOME/.qvitrn"
           cp local-secrets/wallet.json "$HOME/.qvitrn/wallet.json"
           chmod 600 "$HOME/.qvitrn/wallet.json"
+          cp local-secrets/dust-preview-1-fresh.snap /tmp/dust-preview-1-fresh.snap
           echo "fee wallet staged"
+          echo "dust snapshot staged"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -57,22 +59,9 @@ jobs:
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7.compact managed/hybrid7
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7b.compact managed/hybrid7b
           find managed/hybrid7 managed/hybrid7b \( -name '*.bzkir' -o -name '*.verifier' \) | sort
-      - name: patch state read
+      - name: patch rehearsal
         working-directory: mode1
-        run: |
-          python3 - << 'PY'
-          from pathlib import Path
-          p = Path('scripts/hybrid7/run-rehearsal.mjs')
-          text = p.read_text()
-          old = 'if (!state) return null;\n  const view = mod.ledger(state.data);'
-          new = 'if (!state?.data) return null;\n  let view;\n  try {\n    view = mod.ledger(state.data);\n  } catch (error) {\n    log(`state not ready: ${String(error?.message || error).slice(0, 120)}`);\n    return null;\n  }'
-          if old not in text:
-              raise SystemExit('appOf pattern not found')
-          text = text.replace(old, new, 1)
-          text = text.replace('const deadline = Date.now() + 180_000;', 'const deadline = Date.now() + 300_000;', 1)
-          p.write_text(text)
-          print('patched')
-          PY
+        run: python3 "$GITHUB_WORKSPACE/patch-rehearsal.py"
       - name: rehearse
         working-directory: mode1
         run: node scripts/hybrid7/run-rehearsal.mjs
