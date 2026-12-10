@@ -225,4 +225,29 @@ new_auth = """export async function authorityOf(indexer, address, fetchImpl = fe
 if old_auth not in at:
     raise SystemExit("authority needle missing")
 a.write_text(at.replace(old_auth, new_auth, 1))
+
+# A second wallet on the same fee seed spends the same DUST coin. Node 2.1
+# reports that as custom error 196. Wait, then submit the unproven deploy
+# again so the wallet can pick a coin that is still unspent.
+rt = p.read_text()
+old_deploy = "    const submitted = await submitTxAsync(providers, { unprovenTx: made.private.unprovenTx });"
+new_deploy = """    let submitted;
+    let deployLast = "deploy failed";
+    for (let attempt = 1; attempt <= 8; attempt += 1) {
+      try {
+        submitted = await submitTxAsync(providers, { unprovenTx: made.private.unprovenTx });
+        break;
+      } catch (error) {
+        deployLast = safeError(error, secrets);
+        log(`deploy attempt ${attempt}: ${deployLast.slice(0, 240)}`);
+        if (!/custom error: 196|dustdoublespend/i.test(deployLast) || attempt === 8) throw error;
+        await sleep(120_000);
+      }
+    }
+    if (!submitted) throw new Error(deployLast.slice(0, 400));"""
+if old_deploy not in rt:
+    if "custom error: 196" not in rt:
+        raise SystemExit("deploy needle missing")
+else:
+    p.write_text(rt.replace(old_deploy, new_deploy))
 print("patched")

@@ -9,6 +9,10 @@ on:
         default: ""
 permissions:
   contents: read
+# One fee seed. A second job spending the same DUST coin is node error 196.
+concurrency:
+  group: preview-fee-wallet
+  cancel-in-progress: false
 jobs:
   rehearse:
     if: ${{ inputs.network == 'preview' }}
