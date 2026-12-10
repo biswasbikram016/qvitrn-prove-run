@@ -46,11 +46,15 @@ if old_app not in text:
     raise SystemExit("appOf needle missing")
 text = text.replace(old_app, new_app, 1)
 
-old_fee = 'log(`fee keys coin ${coinPublicKey.length} enc ${encryptionPublicKey.length}`);\n  return { wallet, keystore, seeds, label: "fee wallet", coinPublicKey, encryptionPublicKey };'
-new_fee = 'log(`fee keys coin ${coinPublicKey.length} enc ${encryptionPublicKey.length}`);\n  await wallet.shielded.stop().catch(() => {});\n  log("shielded sync stopped");\n  return { wallet, keystore, seeds, label: "fee wallet", coinPublicKey, encryptionPublicKey };'
-if old_fee not in text:
-    raise SystemExit("fee needle missing")
-text = text.replace(old_fee, new_fee, 1)
+# Do not stop the shielded wallet before deploy. balanceTx needs it.
+# Stop it only after the deploy is submitted, before the heavy proofs.
+old_deploy = 'log(`deploy submitted ${bag.address.slice(0, 8)}… ${bag.deployTx}`);'
+new_deploy = '''log(`deploy submitted ${bag.address.slice(0, 8)}… ${bag.deployTx}`);
+    await fee.wallet.shielded.stop().catch(() => {});
+    log("shielded sync stopped after deploy");'''
+if old_deploy not in text:
+    raise SystemExit("deploy needle missing")
+text = text.replace(old_deploy, new_deploy, 1)
 text = text.replace("const deadline = Date.now() + 180_000;", "const deadline = Date.now() + 300_000;", 1)
 p.write_text(text)
 print("patched")
