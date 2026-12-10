@@ -1,0 +1,77 @@
+name: hybrid-7 exit drill (Midnight Preview)
+# Throwaway contract. Burns the issued fungible balance. Does not replace the rehearsal.
+on:
+  workflow_dispatch:
+    inputs:
+      network:
+        description: Type "preview" to confirm.
+        required: true
+        default: ""
+permissions:
+  contents: read
+jobs:
+  exit:
+    if: ${{ inputs.network == 'preview' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: stage fee wallet
+        run: |
+          set +x
+          umask 077
+          mkdir -p "$HOME/.qvitrn"
+          cp local-secrets/wallet.json "$HOME/.qvitrn/wallet.json"
+          chmod 600 "$HOME/.qvitrn/wallet.json"
+          cp local-secrets/dust-preview-1-fresh.snap /tmp/dust-preview-1-fresh.snap
+          echo "fee wallet staged"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: checkout mode1
+        uses: actions/checkout@v4
+        with:
+          repository: BikramBiswas786/qvitrn-mode1
+          ref: agent/61-hybrid7
+          path: mode1
+      - name: swap
+        run: |
+          sudo fallocate -l 4G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          free -h
+      - name: install
+        working-directory: mode1
+        run: npm ci
+      - name: compact 0.37.0 and keys
+        working-directory: mode1
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf https://github.com/midnightntwrk/compact/releases/latest/download/compact-installer.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          compact update 0.37.0
+          export PATH="$HOME/.local/bin:$HOME/.compact/versions/0.37.0/x86_64-unknown-linux-musl:$PATH"
+          sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7.compact managed/hybrid7
+          sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7b.compact managed/hybrid7b
+      - name: proof server 9.0.2
+        run: |
+          docker run -d --name proof-server -p 127.0.0.1:6300:6300 \
+            -e MIDNIGHT_PROOF_SERVER_NUM_WORKERS=1 -e MIDNIGHT_PROOF_SERVER_JOB_CAPACITY=1 \
+            midnightntwrk/proof-server:9.0.2
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:6300/version && break; sleep 2; done
+          curl -sf http://127.0.0.1:6300/version
+      - name: patch rehearsal
+        working-directory: mode1
+        run: python3 "$GITHUB_WORKSPACE/patch-rehearsal.py"
+      - name: insert exit drill
+        working-directory: mode1
+        run: python3 "$GITHUB_WORKSPACE/add-exit-drill.py"
+      - name: exit
+        working-directory: mode1
+        env:
+          QVITRN_DRILL: exit
+        run: node scripts/hybrid7/run-rehearsal.mjs
+      - name: upload exit record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hybrid7-exit
+          path: mode1/evidence/exit.json
+          if-no-files-found: ignore
