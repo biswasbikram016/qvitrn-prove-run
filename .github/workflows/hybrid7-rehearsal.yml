@@ -37,15 +37,9 @@ jobs:
           path: mode1
       - name: swap
         run: |
-          sudo fallocate -l 10G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          sudo fallocate -l 4G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
           free -h
-      - name: proof server 9.0.2
-        run: |
-          docker run -d --name proof-server -p 127.0.0.1:6300:6300 \
-            -e MIDNIGHT_PROOF_SERVER_NUM_WORKERS=1 -e MIDNIGHT_PROOF_SERVER_JOB_CAPACITY=1 \
-            midnightntwrk/proof-server:9.0.2
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:6300/version && break; sleep 2; done
-          curl -sf http://127.0.0.1:6300/version
+          df -h /
       - name: install
         working-directory: mode1
         run: npm ci
@@ -59,6 +53,15 @@ jobs:
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7.compact managed/hybrid7
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7b.compact managed/hybrid7b
           find managed/hybrid7 managed/hybrid7b \( -name '*.bzkir' -o -name '*.verifier' \) | sort
+          df -h /
+      - name: proof server 9.0.2
+        run: |
+          docker run -d --name proof-server -p 127.0.0.1:6300:6300 \
+            -e MIDNIGHT_PROOF_SERVER_NUM_WORKERS=1 -e MIDNIGHT_PROOF_SERVER_JOB_CAPACITY=1 \
+            midnightntwrk/proof-server:9.0.2
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:6300/version && break; sleep 2; done
+          curl -sf http://127.0.0.1:6300/version
+          df -h /
       - name: patch rehearsal
         working-directory: mode1
         run: python3 "$GITHUB_WORKSPACE/patch-rehearsal.py"
