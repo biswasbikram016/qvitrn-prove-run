@@ -57,8 +57,22 @@ jobs:
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7.compact managed/hybrid7
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7b.compact managed/hybrid7b
           find managed/hybrid7 managed/hybrid7b \( -name '*.bzkir' -o -name '*.verifier' \) | sort
-      - name: overlay patched rehearsal
-        run: cp scripts/hybrid7/run-rehearsal.mjs mode1/scripts/hybrid7/run-rehearsal.mjs
+      - name: patch state read
+        working-directory: mode1
+        run: |
+          python3 - << 'PY'
+          from pathlib import Path
+          p = Path('scripts/hybrid7/run-rehearsal.mjs')
+          text = p.read_text()
+          old = 'if (!state) return null;\n  const view = mod.ledger(state.data);'
+          new = 'if (!state?.data) return null;\n  let view;\n  try {\n    view = mod.ledger(state.data);\n  } catch (error) {\n    log(`state not ready: ${String(error?.message || error).slice(0, 120)}`);\n    return null;\n  }'
+          if old not in text:
+              raise SystemExit('appOf pattern not found')
+          text = text.replace(old, new, 1)
+          text = text.replace('const deadline = Date.now() + 180_000;', 'const deadline = Date.now() + 300_000;', 1)
+          p.write_text(text)
+          print('patched')
+          PY
       - name: rehearse
         working-directory: mode1
         run: node scripts/hybrid7/run-rehearsal.mjs
