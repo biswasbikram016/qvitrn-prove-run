@@ -39,26 +39,54 @@ old_app = """async function appOf(providers, mod, address, accounts) {
   const view = mod.ledger(state.data);"""
 new_app = """async function appOf(providers, mod, address, accounts) {
   const config = previewConfigFromEnv();
-  const res = await fetch(config.indexer, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      query: "query($a: HexEncoded!){ contract(address:$a){ state } }",
-      variables: { a: address },
-    }),
-  });
-  const body = await res.json();
-  const hex = body.data?.contract?.state;
-  if (!hex) {
-    log(`state not ready: ${body.errors ? JSON.stringify(body.errors).slice(0, 160) : "no hex"}`);
-    return null;
-  }
-  let view;
+  let view = null;
+  // Try GraphQL first
   try {
-    const decoded = ledger.ContractState.deserialize(Uint8Array.from(Buffer.from(hex, "hex")));
-    view = mod.ledger(decoded.data);
+    const res = await fetch(config.indexer, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        query: "query($a: HexEncoded!){ contract(address:$a){ state } }",
+        variables: { a: address },
+      }),
+    });
+    const body = await res.json();
+    const hex = body.data?.contract?.state;
+    if (hex) {
+      const decoded = ledger.ContractState.deserialize(Uint8Array.from(Buffer.from(hex, "hex")));
+      view = mod.ledger(decoded.data);
+      log("state from GraphQL ok");
+    } else {
+      log(`GraphQL no hex: ${body.errors ? JSON.stringify(body.errors).slice(0, 120) : "empty"}`);
+    }
   } catch (error) {
-    log(`state decode failed: ${String(error?.message || error).slice(0, 200)}`);
+    log(`GraphQL decode failed: ${String(error?.message || error).slice(0, 160)}`);
+  }
+  // Fallback to publicDataProvider
+  if (!view) {
+    try {
+      const read = await providers.publicDataProvider.queryContractState(address);
+      const candidates = [
+        read?.data,
+        read?.contractState?.data,
+        read?.contractState,
+        read,
+      ];
+      for (const charged of candidates) {
+        if (!charged) continue;
+        try {
+          view = mod.ledger(charged);
+          log("state from publicDataProvider ok");
+          break;
+        } catch {}
+      }
+      if (!view) log(`publicDataProvider no usable state: ${read ? Object.keys(read).join(",") : "none"}`);
+    } catch (error) {
+      log(`publicDataProvider failed: ${String(error?.message || error).slice(0, 160)}`);
+    }
+  }
+  if (!view) {
+    log("state not ready after both methods");
     return null;
   }"""
 if old_app not in text:
