@@ -57,6 +57,8 @@ jobs:
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7.compact managed/hybrid7
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7b.compact managed/hybrid7b
           find managed/hybrid7 managed/hybrid7b \( -name '*.bzkir' -o -name '*.verifier' \) | sort
+      - name: overlay patched rehearsal
+        run: cp scripts/hybrid7/run-rehearsal.mjs mode1/scripts/hybrid7/run-rehearsal.mjs
       - name: rehearse
         working-directory: mode1
         run: node scripts/hybrid7/run-rehearsal.mjs
