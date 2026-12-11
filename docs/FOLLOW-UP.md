@@ -19,7 +19,7 @@ Run 48655237855 used the same workflow commit `6bb1d1bee6bdeeb575f7c47ffe968dbee
 
 ## Exit
 
-`hybrid7-exit.yml` deploys a throwaway contract, issues 100, and calls `exit` for the fungible balance. The receipt stays on that contract. No other contract can read it until Midnight confirms that feature.
+Run [48679466553](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48679466553) deployed a throwaway contract, issued 100, and called `exit`. Status `pass`. Balance after is `0`. Contract `523870ac8e287f17ca1f772337436df163bab7605d362ab3caf2a80dfcde1263`. Exit transaction `00304bc87eb1b995f175476135a96294d80c030ab321fb02d47d6b291647e8a871`. The receipt stays on this contract. No other contract can read it until Midnight confirms that feature. The first attempt, run 48655901527, was node custom error 196 because it spent the same DUST coin as the reproduction.
 
 ## Custody
 
