@@ -17,7 +17,7 @@ function classifyRefusal(text) {
   if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT|BLOCKED — artifact unavailable|ProviderEraUnsupportedError|before any proof was requested|serves no era|era entries are missing/i.test(t)) return { class: "missing artifact", blocked: true, transactionSubmitted: false };
   if (/old-artifact \/(prove|check) refused|Failed Proof Server|Proof Server request failed/i.test(t)) return { class: "infrastructure failure", blocked: true, transactionSubmitted: false };
   if (/Custom error:\s*196|insufficient dust|fee failure/i.test(t)) return { class: "fee failure", blocked: true, transactionSubmitted: /Custom error|Invalid Transaction/i.test(t) };
-  const code = t.match(/Custom error:\s*(\d+)/i);
+  const code = [...t.matchAll(/Custom error:\s*(\d+)/gi)].at(-1);
   if (code) return { class: "node refusal", code: code[1], blocked: false, transactionSubmitted: true };
   if (/Transaction submission error/i.test(t) && /Custom error|Invalid Transaction|1010:/.test(t)) return { class: "node refusal", blocked: false, transactionSubmitted: true };
   if (/Invalid Transaction|proof verification|invalid proof|Failed to verify|verifier key mismatch|VerifierKeyMismatch/i.test(t)) return { class: "cryptographic refusal", blocked: false, transactionSubmitted: true };
@@ -265,6 +265,15 @@ new_rot = '''      rotateTx = uniqueTx("authorityRotation", await sendMaintenanc
 if old_rot not in text:
     raise SystemExit("rotation needle missing")
 text = text.replace(old_rot, new_rot, 1)
+
+old_empty_start = '''  let emptyRefusal;
+  try {'''
+new_empty_start = '''  let emptyRefusal;
+  rpcLines.length = 0;
+  try {'''
+if old_empty_start not in text:
+    raise SystemExit("empty start needle missing")
+text = text.replace(old_empty_start, new_empty_start, 1)
 
 old_empty = '''    emptyRefusal = { status: "pass", detail: safeError(error, secrets).slice(0, 400) };'''
 new_empty = '''    const detail = refusalDetail(error);
