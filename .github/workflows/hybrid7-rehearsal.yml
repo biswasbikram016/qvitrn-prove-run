@@ -69,6 +69,9 @@ jobs:
       - name: patch rehearsal
         working-directory: mode1
         run: python3 "$GITHUB_WORKSPACE/patch-rehearsal.py"
+      - name: evidence checks
+        working-directory: mode1
+        run: python3 "$GITHUB_WORKSPACE/evidence-rehearsal.py"
       - name: rehearse
         working-directory: mode1
         run: node scripts/hybrid7/run-rehearsal.mjs

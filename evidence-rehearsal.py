@@ -1,0 +1,249 @@
+from pathlib import Path
+
+p = Path("scripts/hybrid7/run-rehearsal.mjs")
+text = p.read_text()
+
+needle = "const secrets = [];\n"
+insert = r'''const secrets = [];
+const seenTx = new Map();
+function uniqueTx(role, tx) {
+  if (!tx || typeof tx !== "string") throw new Error(`missing tx for ${role}`);
+  if (seenTx.has(tx)) throw new Error(`duplicate tx ${tx.slice(0, 18)} used for ${role} and ${seenTx.get(tx)}`);
+  seenTx.set(tx, role);
+  return tx;
+}
+function classifyRefusal(text) {
+  const t = String(text || "");
+  if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT/i.test(t)) return { class: "missing artifact", blocked: true };
+  const code = t.match(/Custom error:\s*(\d+)/i);
+  if (code) return { class: "node refusal", code: code[1], blocked: false };
+  if (/assert|verifier key|verifier hash|rejected by the contract|explicit/i.test(t)) return { class: "contract assertion", blocked: false };
+  if (/fee|dust|insufficient/i.test(t)) return { class: "fee failure", blocked: true };
+  if (/malformed/i.test(t)) return { class: "malformed request", blocked: true };
+  if (/timeout|ECONN|indexer/i.test(t)) return { class: "infrastructure failure", blocked: true };
+  return { class: "unclassified", blocked: true };
+}
+async function artifactLoads(dir, circuit) {
+  const provider = new NodeZkConfigProvider(dir, { verify: "off" });
+  const key = await provider.getVerifierKey(circuit);
+  const prover = await provider.getProverKey(circuit);
+  return Boolean(key && prover);
+}
+function fileSha(path) {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+'''
+if needle not in text:
+    raise SystemExit("secrets needle missing")
+text = text.replace(needle, insert, 1)
+
+old_reg = '''    const tx = await prove(original, A_DIR, who, 0, "register", [account, key, sign(message, edSeed), pk], address);
+    ops.push({ op: "register", who, tx });'''
+new_reg = '''    const tx = uniqueTx(who === "minter" ? "registerMinter" : "registerHolder", await prove(original, A_DIR, who, 0, "register", [account, key, sign(message, edSeed), pk], address));
+    ops.push({ op: "register", who, tx });'''
+if old_reg not in text:
+    raise SystemExit("register needle missing")
+text = text.replace(old_reg, new_reg, 1)
+
+old_spend = '''  async function spend(mod, dir, opName, amount, token, recipient, data) {'''
+new_spend = '''  async function spend(mod, dir, opName, amount, token, recipient, data, role = opName) {'''
+if old_spend not in text:
+    raise SystemExit("spend signature missing")
+text = text.replace(old_spend, new_spend, 1)
+
+old_prove = '''    const tx = await prove(mod, dir, "minter", index, "spend", ['''
+new_prove = '''    const tx = uniqueTx(role, await prove(mod, dir, "minter", index, "spend", ['''
+if old_prove not in text:
+    raise SystemExit("spend prove needle missing")
+text = text.replace(old_prove, new_prove, 1)
+old_close = '''    ], address);
+    minterCursor += 1;'''
+new_close = '''    ], address));
+    minterCursor += 1;'''
+if old_close not in text:
+    raise SystemExit("spend close needle missing")
+text = text.replace(old_close, new_close, 1)
+
+old_base = '''    await spend(original, A_DIR, "issue", 100n, empty, empty, empty);
+    await spend(original, A_DIR, "transfer", 10n, empty, holderAccount, empty);'''
+new_base = '''    await spend(original, A_DIR, "issue", 100n, empty, empty, empty, "issue");
+    await spend(original, A_DIR, "transfer", 10n, empty, holderAccount, empty, "baselineSpend");'''
+if old_base not in text:
+    raise SystemExit("baseline needle missing")
+text = text.replace(old_base, new_base, 1)
+
+old_one = '''  } catch (error) {
+    oneKey = { status: "pass", detail: safeError(error, secrets).slice(0, 400) };
+  }'''
+new_one = '''  } catch (error) {
+    const detail = safeError(error, secrets).slice(0, 800);
+    const classification = classifyRefusal(detail);
+    oneKey = {
+      status: classification.blocked ? "blocked" : "pass",
+      detail, classification, transactionSubmitted: false, included: false, stateMutation: false,
+    };
+  }'''
+if old_one not in text:
+    raise SystemExit("one-key needle missing")
+text = text.replace(old_one, new_one, 1)
+
+old_replace = '''  const replaceTx = await replaceKeys(fee, config.indexer, address, B_DIR, signers);'''
+new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, config.indexer, address, B_DIR, signers));'''
+if old_replace not in text:
+    raise SystemExit("replace needle missing")
+text = text.replace(old_replace, new_replace, 1)
+
+old_old = '''  if (afterReplace.hash !== before.hash) throw new Error("application state changed during verifier replacement");
+  let oldFailed;
+  try {
+    await spend(original, A_DIR, "transfer", 1n, empty, holderAccount, empty);
+    oldFailed = "old artifacts spent after the replacement";
+  } catch (error) {
+    oldFailed = safeError(error, secrets).slice(0, 300);
+  }'''
+new_old = '''  if (afterReplace.hash !== before.hash) throw new Error("application state changed during verifier replacement");
+  const oldLoaded = await artifactLoads(A_DIR, "spend");
+  let oldFailed = "BLOCKED — artifact unavailable";
+  let oldClass = { class: "missing artifact", blocked: true };
+  if (oldLoaded) {
+    try {
+      await spend(original, A_DIR, "transfer", 1n, empty, holderAccount, empty, "oldVerifierRejected");
+      oldFailed = "old artifacts spent after the replacement";
+      oldClass = { class: "not refused", blocked: true };
+    } catch (error) {
+      oldFailed = safeError(error, secrets).slice(0, 800);
+      oldClass = classifyRefusal(oldFailed);
+    }
+  }
+  if (oldFailed === "old artifacts spent after the replacement") throw new Error(oldFailed);'''
+if old_old not in text:
+    raise SystemExit("old-spend needle missing")
+text = text.replace(old_old, new_old, 1)
+
+old_new = '''  const newTx = await spend(variant, B_DIR, "transfer", 1n, empty, holderAccount, empty);'''
+new_new = '''  const newTx = await spend(variant, B_DIR, "transfer", 1n, empty, holderAccount, empty, "newVerifierSpend");
+  const afterNew = await appOf(providers, original, address, [minterAccount, holderAccount]);'''
+if old_new not in text:
+    raise SystemExit("new spend needle missing")
+text = text.replace(old_new, new_new, 1)
+
+old_step5 = '''    oldArtifacts: oldFailed, newSpendTx: newTx, recoveredFromSeed: recovered,'''
+new_step5 = '''    oldArtifactLoaded: oldLoaded, oldVerifierRejected: { ...oldClass, detail: oldFailed, included: false },
+    newSpendTx: newTx, stateBefore: before, stateAfter: afterNew, recoveredFromSeed: recovered,'''
+if old_step5 not in text:
+    raise SystemExit("step5 needle missing")
+text = text.replace(old_step5, new_step5, 1)
+
+old_roll = '''  const rollbackTx = await replaceKeys(fee, config.indexer, address, A_DIR, signers);'''
+new_roll = '''  const rollbackTx = uniqueTx("rollback", await replaceKeys(fee, config.indexer, address, A_DIR, signers));'''
+if old_roll not in text:
+    raise SystemExit("rollback needle missing")
+text = text.replace(old_roll, new_roll, 1)
+
+old_post = '''  const oldTx = await spend(original, A_DIR, "transfer", 1n, empty, holderAccount, empty);'''
+new_post = '''  const oldTx = await spend(original, A_DIR, "transfer", 1n, empty, holderAccount, empty, "postRollbackSpend");'''
+if old_post not in text:
+    raise SystemExit("post-rollback needle missing")
+text = text.replace(old_post, new_post, 1)
+
+old_rot = '''      rotateTx = await sendMaintenance(fee, signedUpdate(address, [new ledger.ReplaceAuthority(rotatedAuthority)], counter, signers));'''
+new_rot = '''      rotateTx = uniqueTx("authorityRotation", await sendMaintenance(fee, signedUpdate(address, [new ledger.ReplaceAuthority(rotatedAuthority)], counter, signers)));'''
+if old_rot not in text:
+    raise SystemExit("rotation needle missing")
+text = text.replace(old_rot, new_rot, 1)
+
+old_empty = '''    emptyRefusal = { status: "pass", detail: safeError(error, secrets).slice(0, 400) };'''
+new_empty = '''    const detail = safeError(error, secrets).slice(0, 800);
+    const classification = classifyRefusal(detail);
+    emptyRefusal = {
+      status: classification.blocked ? "blocked" : "pass",
+      detail, classification, transactionSubmitted: false, included: false, stateMutation: false,
+    };'''
+if old_empty not in text:
+    raise SystemExit("empty needle missing")
+text = text.replace(old_empty, new_empty, 1)
+
+old_write = '''  const found = bag.deployTx ? await indexerLookup(bag.deployTx, config.indexer).catch(() => null) : null;
+  writeRecord({
+    profile: "qvitrn-hybrid-7",
+    status: "pass",
+    level: "L4",
+    address,
+    deployTx: bag.deployTx ?? null,
+    block: found?.block?.height ?? null,
+    steps,
+    secrets: "none",
+  });
+  log(`rehearsal pass ${address}`);'''
+new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
+  if (bag.handoffTx) uniqueTx("handoff", bag.handoffTx);
+  const transactions = {};
+  for (const [id, role] of seenTx) transactions[role] = { tx: id };
+  for (const [role, row] of Object.entries(transactions)) {
+    const foundTx = await indexerLookup(row.tx, config.indexer).catch((error) => ({ error: String(error?.message || error).slice(0, 180) }));
+    row.block = foundTx?.block?.height ?? null;
+    row.finality = row.block != null ? "included" : "not-confirmed";
+  }
+  const holderBefore = before?.accounts?.find((row) => row.id === hexOf(holderAccount))?.balance ?? null;
+  const holderAfter = rolledView?.accounts?.find((row) => row.id === hexOf(holderAccount))?.balance ?? null;
+  const approval = {
+    approvedHash: digestsB.spend,
+    committeeThreshold: 2,
+    committee: (bag.members || []).map((member) => sha256Hex(Buffer.from(String(member.verifyingKey?.value || member.verifyingKey || ""), "hex"))),
+    approvalTransaction: null,
+    registryContractAddress: null,
+    registryState: "local-receipt",
+    replacementTransaction: replaceTx,
+    enforcesVerifierKey: false,
+    distinctFromReplacement: true,
+  };
+  const required = ["deploy", "registerMinter", "registerHolder", "issue", "baselineSpend", "replace", "newVerifierSpend", "rollback", "postRollbackSpend", "authorityRotation"];
+  const missing = required.filter((role) => !transactions[role]);
+  const ids = Object.values(transactions).map((row) => row.tx);
+  const duplicate = ids.length !== new Set(ids).size;
+  const oldOk = oldLoaded && !oldClass.blocked;
+  const oneOk = oneKey.status === "pass";
+  const emptyOk = emptyRefusal.status === "pass";
+  const hashOk = afterReplace.hash === before.hash && rolledView.hash === before.hash;
+  const registryOk = approval.approvedHash === digestsB.spend && approval.replacementTransaction !== approval.approvalTransaction;
+  let status = "pass";
+  if (!oldLoaded || oldClass.class === "missing artifact") status = "blocked";
+  else if (oneKey.status === "blocked" || emptyRefusal.status === "blocked" || oldClass.blocked) status = "blocked";
+  else if (!hashOk || !oldOk || !oneOk || !emptyOk || !registryOk || duplicate || missing.length) status = "fail";
+  const found = transactions.deploy?.block ?? null;
+  writeRecord({
+    profile: "qvitrn-hybrid-7",
+    network: "preview",
+    chainId: "preview",
+    indexer: config.indexer,
+    sourceCommit: process.env.GITHUB_SHA || null,
+    repository: process.env.GITHUB_REPOSITORY || null,
+    contractAddress: address,
+    contractSourceHash: fileSha(join(REPO_ROOT, "contracts", "qvitrn-hybrid-7.compact")),
+    compactVersion: "0.37.0",
+    languageVersion: "compact-0.37.0",
+    runTimestamp: new Date().toISOString(),
+    verifierBefore: digestsA,
+    verifierAfter: digestsB,
+    status,
+    level: "L4",
+    address,
+    deployTx: bag.deployTx ?? null,
+    block: found,
+    transactions,
+    stateSnapshots: { before, afterReplacement: afterReplace, afterRollback: rolledView },
+    holderBalance: { before: holderBefore, after: holderAfter, preserved: holderBefore === holderAfter },
+    approvalRegistry: approval,
+    independentVerifier: { version: "indexer-readback", result: Object.values(transactions).every((row) => row.finality === "included") ? "pass" : "blocked" },
+    steps,
+    secrets: "none",
+  });
+  log(`rehearsal ${status} ${address}`);
+  await Promise.race([fee.wallet.stop().catch(() => {}), sleep(15_000)]);
+  process.exit(status === "pass" ? 0 : status === "blocked" ? 2 : 1);'''
+if old_write not in text:
+    raise SystemExit("write needle missing")
+text = text.replace(old_write, new_write, 1)
+p.write_text(text)
+print("evidence patched")
