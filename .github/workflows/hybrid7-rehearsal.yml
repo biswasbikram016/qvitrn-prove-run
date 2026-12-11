@@ -49,11 +49,28 @@ jobs:
         run: npm ci
       - name: compact 0.37.0 and keys
         working-directory: mode1
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl --proto '=https' --tlsv1.2 -LsSf https://github.com/midnightntwrk/compact/releases/latest/download/compact-installer.sh | sh
-          export PATH="$HOME/.local/bin:$PATH"
-          compact update 0.37.0
-          export PATH="$HOME/.local/bin:$HOME/.compact/versions/0.37.0/x86_64-unknown-linux-musl:$PATH"
+          set -euo pipefail
+          dest="$HOME/.compact/versions/0.37.0/x86_64-unknown-linux-musl"
+          mkdir -p "$dest" "$HOME/.local/bin" /tmp/compact-dl
+          gh release download compactc-v0.37.0 -R midnightntwrk/compact \
+            --pattern 'compactc_v0.37.0_x86_64-unknown-linux-musl.zip' \
+            --dir /tmp/compact-dl
+          unzip -qo /tmp/compact-dl/compactc_v0.37.0_x86_64-unknown-linux-musl.zip -d "$dest"
+          chmod +x "$dest/compactc" "$dest/compactc.bin" "$dest/zkir-v3" "$dest/fixup-compact" "$dest/format-compact"
+          cat > "$HOME/.local/bin/compact" << 'EOF'
+          #!/bin/sh
+          dest="$HOME/.compact/versions/0.37.0/x86_64-unknown-linux-musl"
+          if [ "${1:-}" = "compile" ]; then shift; exec "$dest/compactc" "$@"; fi
+          if [ "${1:-}" = "update" ] || [ "${1:-}" = "--version" ]; then echo "compact 0.37.0 pinned"; exit 0; fi
+          exec "$dest/compactc" "$@"
+          EOF
+          chmod +x "$HOME/.local/bin/compact"
+          export PATH="$HOME/.local/bin:$dest:$PATH"
+          compact --version
+          test -x "$dest/zkir-v3"
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7.compact managed/hybrid7
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7b.compact managed/hybrid7b
           find managed/hybrid7 managed/hybrid7b \( -name '*.bzkir' -o -name '*.verifier' \) | sort

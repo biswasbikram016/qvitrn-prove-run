@@ -23,15 +23,6 @@ function classifyRefusal(text) {
   if (/timeout|ECONN|indexer/i.test(t)) return { class: "infrastructure failure", blocked: true };
   return { class: "unclassified", blocked: true };
 }
-const rpcLines = [];
-for (const method of ["error", "log", "warn"]) {
-  const original = console[method].bind(console);
-  console[method] = (...args) => {
-    const line = args.map((item) => (typeof item === "string" ? item : String(item?.message || item))).join(" ");
-    if (/Custom error|Invalid Transaction|RPC-CORE/i.test(line)) rpcLines.push(line.slice(0, 300));
-    original(...args);
-  };
-}
 function refusalDetail(error) {
   const parts = [safeError(error, secrets)];
   try { parts.push(JSON.stringify(error, Object.getOwnPropertyNames(error))); } catch {}
@@ -52,6 +43,22 @@ function fileSha(path) {
 if needle not in text:
     raise SystemExit("secrets needle missing")
 text = text.replace(needle, insert, 1)
+
+old_hook = "// Hybrid-7 Preview rehearsal. Sends transactions. Does not print seeds or signing keys.\n"
+new_hook = r'''const rpcLines = [];
+function noteRpc(chunk) {
+  const line = Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk ?? "");
+  if (/Custom error|Invalid Transaction|1010:/i.test(line)) rpcLines.push(line.replace(/\s+/g, " ").slice(0, 300));
+}
+const errWrite = process.stderr.write.bind(process.stderr);
+process.stderr.write = (chunk, enc, cb) => { noteRpc(chunk); return errWrite(chunk, enc, cb); };
+const outWrite = process.stdout.write.bind(process.stdout);
+process.stdout.write = (chunk, enc, cb) => { noteRpc(chunk); return outWrite(chunk, enc, cb); };
+// Hybrid-7 Preview rehearsal. Sends transactions. Does not print seeds or signing keys.
+'''
+if old_hook not in text:
+    raise SystemExit("hook needle missing")
+text = text.replace(old_hook, new_hook, 1)
 
 old_reg = '''    const tx = await prove(original, A_DIR, who, 0, "register", [account, key, sign(message, edSeed), pk], address);
     ops.push({ op: "register", who, tx });'''
@@ -115,6 +122,17 @@ if old_replace not in text:
     raise SystemExit("replace needle missing")
 text = text.replace(old_replace, new_replace, 1)
 
+old_one_start = '''  log("one-key replacement");
+  let oneKey;
+  try {'''
+new_one_start = '''  log("one-key replacement");
+  let oneKey;
+  rpcLines.length = 0;
+  try {'''
+if old_one_start not in text:
+    raise SystemExit("one-key start missing")
+text = text.replace(old_one_start, new_one_start, 1)
+
 old_old = '''  if (afterReplace.hash !== before.hash) throw new Error("application state changed during verifier replacement");
   let oldFailed;
   try {
@@ -127,13 +145,14 @@ new_old = '''  if (afterReplace.hash !== before.hash) throw new Error("applicati
   const oldLoaded = await artifactLoads(A_DIR, "spend");
   let oldFailed = "BLOCKED — artifact unavailable";
   let oldClass = { class: "missing artifact", blocked: true };
+  rpcLines.length = 0;
   if (oldLoaded) {
     try {
       await spend(original, A_DIR, "transfer", 1n, empty, holderAccount, empty, "oldVerifierRejected");
       oldFailed = "old artifacts spent after the replacement";
       oldClass = { class: "not refused", blocked: true };
     } catch (error) {
-      oldFailed = safeError(error, secrets).slice(0, 800);
+      oldFailed = refusalDetail(error);
       oldClass = classifyRefusal(oldFailed);
     }
   }
