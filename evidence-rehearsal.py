@@ -14,14 +14,14 @@ function uniqueTx(role, tx) {
 }
 function classifyRefusal(text) {
   const t = String(text || "");
-  if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT|BLOCKED — artifact unavailable/i.test(t)) return { class: "missing artifact", blocked: true, transactionSubmitted: false };
+  if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT|BLOCKED — artifact unavailable|ProviderEraUnsupportedError|before any proof was requested|serves no era/i.test(t)) return { class: "missing artifact", blocked: true, transactionSubmitted: false };
   if (/old-artifact \/(prove|check) refused|Failed Proof Server|Proof Server request failed/i.test(t)) return { class: "infrastructure failure", blocked: true, transactionSubmitted: false };
   if (/Custom error:\s*196|insufficient dust|fee failure/i.test(t)) return { class: "fee failure", blocked: true, transactionSubmitted: /Custom error|Invalid Transaction/i.test(t) };
   const code = t.match(/Custom error:\s*(\d+)/i);
   if (code) return { class: "node refusal", code: code[1], blocked: false, transactionSubmitted: true };
   if (/Transaction submission error/i.test(t) && /Custom error|Invalid Transaction|1010:/.test(t)) return { class: "node refusal", blocked: false, transactionSubmitted: true };
   if (/Invalid Transaction|proof verification|invalid proof|Failed to verify|verifier key mismatch|VerifierKeyMismatch/i.test(t)) return { class: "cryptographic refusal", blocked: false, transactionSubmitted: true };
-  if (/assert|rejected by the contract/i.test(t)) return { class: "contract assertion", blocked: false, transactionSubmitted: true };
+  if (/\bassert\b|rejected by the contract/i.test(t)) return { class: "contract assertion", blocked: false, transactionSubmitted: true };
   if (/malformed/i.test(t)) return { class: "malformed request", blocked: true, transactionSubmitted: false };
   if (/timeout|ECONN|indexer/i.test(t)) return { class: "infrastructure failure", blocked: true, transactionSubmitted: false };
   if (/Transaction submission error/i.test(t)) return { class: "unclassified", blocked: true, transactionSubmitted: false };
@@ -64,6 +64,14 @@ if old_hook not in text:
     raise SystemExit("hook needle missing")
 text = text.replace(old_hook, new_hook, 1)
 
+old_import = 'import { httpClientProofProvider } from "@midnightntwrk/midnight-js-http-client-proof-provider";'
+new_import = '''import { httpClientProofProvider } from "@midnightntwrk/midnight-js-http-client-proof-provider";
+import { CostModel, Transaction as Ledger9Transaction } from "@midnightntwrk/midnight-js-protocol/v9";
+import { createProofProviderFromHandlers } from "@midnightntwrk/midnight-js-types";'''
+if old_import not in text:
+    raise SystemExit("proof import needle missing")
+text = text.replace(old_import, new_import, 1)
+
 old_bind = '''function bindBundle(providers, config, dir) {
   const zkConfigProvider = new NodeZkConfigProvider(dir, { verify: "off" });
   providers.zkConfigProvider = zkConfigProvider;
@@ -93,18 +101,25 @@ function bindBundle(providers, config, dir) {
   const base = httpClientProofProvider({ url: config.proofServer, zkConfigProvider, timeout: 900_000 });
   const oldKeys = dir === A_DIR ? globalThis.__qvOldSpendKeys : undefined;
   providers.zkConfigProvider = zkConfigProvider;
-  providers.proofProvider = oldKeys ? {
+  if (!oldKeys) {
+    providers.proofProvider = base;
+    return providers;
+  }
+  const proving = {
     check: async (serializedPreimage, keyLocation) => {
-      if (!oldSpendLocation(keyLocation)) return base.check(serializedPreimage, keyLocation);
-      return ledger.parseCheckResult(await postProof(config.proofServer, "/check", ledger.createCheckPayload(serializedPreimage, oldKeys.ir)));
+      const ir = oldSpendLocation(keyLocation) ? oldKeys.ir : undefined;
+      return ledger.parseCheckResult(await postProof(config.proofServer, "/check", ledger.createCheckPayload(serializedPreimage, ir)));
     },
-    lookupKey: async (keyLocation) => oldSpendLocation(keyLocation) ? oldKeys : base.lookupKey(keyLocation),
+    lookupKey: async (keyLocation) => oldSpendLocation(keyLocation) ? oldKeys : undefined,
     prove: async (serializedPreimage, keyLocation, overwriteBindingInput) => {
-      if (!oldSpendLocation(keyLocation)) return base.prove(serializedPreimage, keyLocation, overwriteBindingInput);
-      log(`old-artifact prove ${String(keyLocation).slice(0, 96)}`);
-      return postProof(config.proofServer, "/prove", ledger.createProvingPayload(serializedPreimage, overwriteBindingInput, oldKeys));
+      const material = oldSpendLocation(keyLocation) ? oldKeys : undefined;
+      if (material) log(`old-artifact prove ${String(keyLocation).slice(0, 96)}`);
+      return postProof(config.proofServer, "/prove", ledger.createProvingPayload(serializedPreimage, overwriteBindingInput, material));
     },
-  } : base;
+  };
+  providers.proofProvider = createProofProviderFromHandlers({
+    v9: (tx) => tx.deserialize({ v9: Ledger9Transaction }).prove(proving, CostModel.initialCostModel()),
+  });
   return providers;
 }'''
 if old_bind not in text:
@@ -311,7 +326,7 @@ new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
   const ids = Object.values(transactions).map((row) => row.tx);
   const duplicate = ids.length !== new Set(ids).size;
   const oldSubmitted = Boolean(oldClass.transactionSubmitted);
-  const oldOk = Boolean(oldLoaded) && oldSubmitted && oldClass.blocked === false && oldClass.class !== "not refused";
+  const oldOk = Boolean(oldLoaded) && oldSubmitted && oldClass.blocked === false && /node refusal|cryptographic refusal|contract assertion/.test(oldClass.class) && !/before any proof|ProviderEraUnsupported|ZKArtifactNotFound|Proof Server/i.test(oldFailed);
   const oneOk = oneKey.status === "pass";
   const emptyOk = emptyRefusal.status === "pass";
   const replacementPreserved = afterReplace.hash === before.hash && holderBefore === holderAfterReplace;
@@ -320,7 +335,7 @@ new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
   const hashOk = replacementPreserved && rollbackPreserved && spendLanded;
   const registryOk = approval.approvedHash === digestsB.spend && approval.replacementTransaction !== approval.approvalTransaction;
   let status = "pass";
-  if (!oldLoaded || oldClass.class === "missing artifact") status = "blocked";
+  if (!oldLoaded || oldClass.class === "missing artifact" || /before any proof|ProviderEraUnsupported|ZKArtifactNotFound/i.test(oldFailed)) status = "blocked";
   else if (oneKey.status === "blocked" || emptyRefusal.status === "blocked" || oldClass.blocked) status = "blocked";
   else if (!hashOk || !oldOk || !oneOk || !emptyOk || !registryOk || duplicate || missing.length) status = "fail";
   const found = transactions.deploy?.block ?? null;
