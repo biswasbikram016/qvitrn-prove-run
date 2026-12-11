@@ -50,9 +50,9 @@ insert = r'''  async function exitFungible() {
     };
     writeFileSync(join(REPO_ROOT, "evidence", "exit.json"), `${JSON.stringify(record, null, 2)}\n`);
     log(`exit drill ${record.status} ${address}`);
-    await fee.wallet.stop().catch(() => {});
+    await Promise.race([fee.wallet.stop().catch(() => {}), sleep(15_000)]);
     if (record.status !== "pass") throw new Error("exit did not burn the fungible balance");
-    return;
+    process.exit(record.status === "pass" ? 0 : 1);
   }
 
   if (!bag.baselineDone) {

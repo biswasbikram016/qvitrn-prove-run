@@ -250,4 +250,20 @@ if old_deploy not in rt:
         raise SystemExit("deploy needle missing")
 else:
     p.write_text(rt.replace(old_deploy, new_deploy))
+
+# wallet.stop() can keep the node process alive after the record is written.
+# Bound it so the job uploads the artifact and exits.
+rt = p.read_text()
+old_stop = """  log(`rehearsal pass ${address}`);
+  await fee.wallet.stop().catch(() => {});
+"""
+new_stop = """  log(`rehearsal pass ${address}`);
+  await Promise.race([fee.wallet.stop().catch(() => {}), sleep(15_000)]);
+  process.exit(0);
+"""
+if old_stop not in rt:
+    if "process.exit(0)" not in rt:
+        raise SystemExit("stop needle missing")
+else:
+    p.write_text(rt.replace(old_stop, new_stop, 1))
 print("patched")

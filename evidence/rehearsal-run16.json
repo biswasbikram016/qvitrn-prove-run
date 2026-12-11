@@ -1,0 +1,135 @@
+{
+  "profile": "qvitrn-hybrid-7",
+  "status": "pass",
+  "level": "L4",
+  "address": "904a6e3192cc9fb45ca45356f0770e3f0c094ccb02dde06b7854a21f7d74abe4",
+  "deployTx": "00e21646ee18af061acc55e5f115f3dbe41cfcc8972a57713a50377f07595ddbc2",
+  "block": 486605,
+  "steps": [
+    {
+      "id": 1,
+      "name": "baseline",
+      "status": "pass",
+      "tx": "00e21646ee18af061acc55e5f115f3dbe41cfcc8972a57713a50377f07595ddbc2",
+      "handoffTx": "0017a3a59d2e84a498466578e94bdd4ef6e71914b6e0db096b2500d9c0283d50db",
+      "ops": [
+        {
+          "op": "register",
+          "who": "minter",
+          "tx": "00a7090ec02e530ed8ae2fa711a4a04c563f4df5bb501bf5ad64768e06f721924f"
+        },
+        {
+          "op": "register",
+          "who": "holder",
+          "tx": "00b6c524727c0034f6b8a13cd4e5b518668dbb6c3b1d28ec118ef777f19c2e2b9f"
+        },
+        {
+          "op": "issue",
+          "tx": "004b65567814c093e2cb55a7404d458eee04b718d94fb8b8a5d90e5563b51080a4"
+        },
+        {
+          "op": "transfer",
+          "tx": "0094a83c5b87348ac26e66bd214bce076999c0421ddde70c0597fbf2b67a8a5117"
+        },
+        {
+          "op": "nft-mint",
+          "tx": "002e99da80fdf3aeeaa0d07af84325b00a23baa715489976a2b2237e23ad111342"
+        },
+        {
+          "op": "sft-mint",
+          "tx": "001cfe76d74f7783fd5dd04be85bebe1c07333974de736f66c18454004cea9aad2"
+        },
+        {
+          "op": "data-set",
+          "tx": "00ac87082cb94b559196f71994080d5e8cae91e673d7d83ef49c364c41c54bd815"
+        },
+        {
+          "op": "transfer",
+          "tx": "002269e4c138871f4084a46268226416284deea9323c9deeaf3d047bbe5ba226ed"
+        },
+        {
+          "op": "transfer",
+          "tx": "00491b4ecbbb1733122b37443382ec6d3dd62c478ae5d421a4a2de2ef27e90f246"
+        }
+      ],
+      "address": "904a6e3192cc9fb45ca45356f0770e3f0c094ccb02dde06b7854a21f7d74abe4",
+      "appHash": "7df2336c91d0b1592c2c88db9730f431892735b3fd45b733a472a44494cd2826",
+      "accountIds": [
+        "d038174fe8e48dd5d004f4fd73d58054bc5a67a0d845c6739f7ecb62e74cbc8a",
+        "94b5fa376c1e4a1cc4ebe129a04b6108147af4f2f062da0e8499e9f15e75cbbd"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "variant-build",
+      "status": "pass",
+      "level": "L2",
+      "original": {
+        "register": "e88e2c695d1acd70a988d454c99176aef287503e2edd813ab79b0d90a5a0aa77",
+        "spend": "1098de3b1bd28f302d84f7fd19ceddcd7bfc5d8ab34b689d6ac386f2ae7d7bbf",
+        "exit": "2c29546f31d85a06e23f44bb58b0d3ae39d45deed3771b69c3958f08f0bc82ef"
+      },
+      "variant": {
+        "register": "fd1f2028245894e1eecff7646436c128eb2a421435c120052c42f6e10cd13cb0",
+        "spend": "842ad806489a79af6e0ce8bc31f0ac5d53872834270a7bf56856b321ec61017d",
+        "exit": "b1ccf1e48e274858b4fc97b9ad31331dfd9918aba674414464df5121f87f19b8"
+      },
+      "note": "same arguments and ledger layout; one extra witness constraint in register, spend, and exit"
+    },
+    {
+      "id": 3,
+      "name": "one-key-refused",
+      "status": "pass",
+      "detail": "Transaction submission error"
+    },
+    {
+      "id": 4,
+      "name": "replace",
+      "status": "pass",
+      "tx": "00f2a55afe48678931e02db14d2935c2f6b001f6df5a2b6497e27efc267691a00e"
+    },
+    {
+      "id": 5,
+      "name": "verify-after",
+      "status": "pass",
+      "appHash": "7df2336c91d0b1592c2c88db9730f431892735b3fd45b733a472a44494cd2826",
+      "unchanged": true,
+      "oldArtifacts": "proveTx rejected the transaction (circuit 'spend'). The provider's own failure is on `cause`, with its message redacted of anything that could carry transaction or witness material; read the provider's own logs for the unredacted detail. | Error: 'check' returned an error: ZKArtifactNotFoundError: N",
+      "newSpendTx": "002269e4c138871f4084a46268226416284deea9323c9deeaf3d047bbe5ba226ed",
+      "recoveredFromSeed": true
+    },
+    {
+      "id": 6,
+      "name": "rollback",
+      "status": "pass",
+      "tx": "00910fac017e50709d192e616fb9fb80ef2bd1864d72d669526e68220cc31220bf",
+      "oldSpendTx": "00491b4ecbbb1733122b37443382ec6d3dd62c478ae5d421a4a2de2ef27e90f246",
+      "stateAfterReplaceStillThere": true
+    },
+    {
+      "id": 7,
+      "name": "authority-rotation",
+      "status": "pass",
+      "tx": "00edc9eb7779f0e84ceb9ccc2a5f8e13bacb9c2f7f4b2aa6491c92c1091963fd69",
+      "counter": 4,
+      "threshold": 2,
+      "length": 3
+    },
+    {
+      "id": 8,
+      "name": "empty-committee-contrast",
+      "address": "eb8808a1bf4f566d1571e15759e8aa7beda115e29370f1cf428de4d59ae4de1f",
+      "lockTx": "00498e704bc930ba7342d79307391c8f19ab3803a1a6e3239f96ccdc5f04372ea4",
+      "status": "pass",
+      "detail": "Transaction submission error"
+    },
+    {
+      "id": 9,
+      "name": "client-follow",
+      "status": "pass",
+      "replaced": "qvitrn-hybrid-7b",
+      "rolledBack": "qvitrn-hybrid-7"
+    }
+  ],
+  "secrets": "none"
+}

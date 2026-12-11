@@ -18,7 +18,7 @@ Do not use the word automatic. One pass is not an outside review.
 6. Run `node scripts/hybrid7/run-rehearsal.mjs`.
 7. Read `evidence/rehearsal.json`. Status `pass`, `blocked`, or `fail` is the result. A tooling failure is `blocked`. A failed check is `fail`.
 
-The private CI run of that same pipeline is [run 48614647270](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48614647270). A second run, [48655237855](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48655237855), uses the same workflow commit `6bb1d1bee6bdeeb575f7c47ffe968dbee10c9cc4`.
+The private CI run of that same pipeline is [run 48614647270](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48614647270). A second run of the same workflow commit, [48655237855](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48655237855), printed pass for contract `904a6e3192cc9fb45ca45356f0770e3f0c094ccb02dde06b7854a21f7d74abe4`, deploy `00e21646ee18af061acc55e5f115f3dbe41cfcc8972a57713a50377f07595ddbc2`, block 486605. The saved record is `evidence/rehearsal-run16.json`. The GitHub conclusion is cancelled because the process did not exit after writing that file. An outside reviewer has not reproduced it.
 
 ## Known labels from run 15
 

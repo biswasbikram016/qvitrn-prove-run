@@ -15,7 +15,7 @@ The hardened copy adds the node refusals, the client-side label, the balances fr
 
 ## Reproduction
 
-Run 48655237855 is the second run of the same workflow file (`6bb1d1bee6bdeeb575f7c47ffe968dbee10c9cc4`) and the same pass rule, on a fresh contract. Its result is recorded when that job finishes. Do not call the transition automatic until an outside reviewer has reproduced it.
+Run 48655237855 used the same workflow commit `6bb1d1bee6bdeeb575f7c47ffe968dbee10c9cc4` and the same pass rule. The script printed `rehearsal pass` for a fresh contract `904a6e3192cc9fb45ca45356f0770e3f0c094ccb02dde06b7854a21f7d74abe4`, deploy `00e21646ee18af061acc55e5f115f3dbe41cfcc8972a57713a50377f07595ddbc2`, block 486605. The record is `evidence/rehearsal-run16.json`. Artifact zip SHA-256 `0144b49015efc3fa4735b424156c5b3fed83dd81c64b86cd99e5ab1e9c95888d`. GitHub marks the run cancelled because `wallet.stop()` did not return and the node process was still open when the job was cancelled at 00:10Z. The pass file had already been written. That is not a failed check.
 
 ## Exit
 
