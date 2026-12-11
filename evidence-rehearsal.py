@@ -14,14 +14,18 @@ function uniqueTx(role, tx) {
 }
 function classifyRefusal(text) {
   const t = String(text || "");
-  if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT/i.test(t)) return { class: "missing artifact", blocked: true };
+  if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT|BLOCKED — artifact unavailable/i.test(t)) return { class: "missing artifact", blocked: true, transactionSubmitted: false };
+  if (/old-artifact \/(prove|check) refused|Failed Proof Server|Proof Server request failed/i.test(t)) return { class: "infrastructure failure", blocked: true, transactionSubmitted: false };
+  if (/Custom error:\s*196|insufficient dust|fee failure/i.test(t)) return { class: "fee failure", blocked: true, transactionSubmitted: /Custom error|Invalid Transaction/i.test(t) };
   const code = t.match(/Custom error:\s*(\d+)/i);
-  if (code) return { class: "node refusal", code: code[1], blocked: false };
-  if (/assert|verifier key|verifier hash|rejected by the contract|explicit/i.test(t)) return { class: "contract assertion", blocked: false };
-  if (/fee|dust|insufficient/i.test(t)) return { class: "fee failure", blocked: true };
-  if (/malformed/i.test(t)) return { class: "malformed request", blocked: true };
-  if (/timeout|ECONN|indexer/i.test(t)) return { class: "infrastructure failure", blocked: true };
-  return { class: "unclassified", blocked: true };
+  if (code) return { class: "node refusal", code: code[1], blocked: false, transactionSubmitted: true };
+  if (/Transaction submission error/i.test(t) && /Custom error|Invalid Transaction|1010:/.test(t)) return { class: "node refusal", blocked: false, transactionSubmitted: true };
+  if (/Invalid Transaction|proof verification|invalid proof|Failed to verify|verifier key mismatch|VerifierKeyMismatch/i.test(t)) return { class: "cryptographic refusal", blocked: false, transactionSubmitted: true };
+  if (/assert|rejected by the contract/i.test(t)) return { class: "contract assertion", blocked: false, transactionSubmitted: true };
+  if (/malformed/i.test(t)) return { class: "malformed request", blocked: true, transactionSubmitted: false };
+  if (/timeout|ECONN|indexer/i.test(t)) return { class: "infrastructure failure", blocked: true, transactionSubmitted: false };
+  if (/Transaction submission error/i.test(t)) return { class: "unclassified", blocked: true, transactionSubmitted: false };
+  return { class: "unclassified", blocked: true, transactionSubmitted: false };
 }
 function refusalDetail(error) {
   const parts = [safeError(error, secrets)];
@@ -48,7 +52,7 @@ old_hook = "// Hybrid-7 Preview rehearsal. Sends transactions. Does not print se
 new_hook = r'''const rpcLines = [];
 function noteRpc(chunk) {
   const line = Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk ?? "");
-  if (/Custom error|Invalid Transaction|1010:/i.test(line)) rpcLines.push(line.replace(/\s+/g, " ").slice(0, 300));
+  if (/Custom error|Invalid Transaction|1010:|proof verification|invalid proof/i.test(line)) rpcLines.push(line.replace(/\s+/g, " ").slice(0, 300));
 }
 const errWrite = process.stderr.write.bind(process.stderr);
 process.stderr.write = (chunk, enc, cb) => { noteRpc(chunk); return errWrite(chunk, enc, cb); };
@@ -59,6 +63,53 @@ process.stdout.write = (chunk, enc, cb) => { noteRpc(chunk); return outWrite(chu
 if old_hook not in text:
     raise SystemExit("hook needle missing")
 text = text.replace(old_hook, new_hook, 1)
+
+old_bind = '''function bindBundle(providers, config, dir) {
+  const zkConfigProvider = new NodeZkConfigProvider(dir, { verify: "off" });
+  providers.zkConfigProvider = zkConfigProvider;
+  providers.proofProvider = httpClientProofProvider({ url: config.proofServer, zkConfigProvider, timeout: 900_000 });
+  return providers;
+}'''
+new_bind = r'''function oldSpendLocation(keyLocation) {
+  return typeof keyLocation === "string" && /\/spend\?vk=/.test(keyLocation);
+}
+async function postProof(baseUrl, path, payload) {
+  const url = new URL(baseUrl);
+  url.pathname = url.pathname.replace(/\/$/, "") + path;
+  const response = await fetch(url, {
+    method: "POST",
+    body: new Uint8Array(payload),
+    headers: { "content-type": "application/octet-stream" },
+    signal: AbortSignal.timeout(900_000),
+  });
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`old-artifact ${path} refused ${response.status} ${body.slice(0, 180)}`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+function bindBundle(providers, config, dir) {
+  const zkConfigProvider = new NodeZkConfigProvider(dir, { verify: "off" });
+  const base = httpClientProofProvider({ url: config.proofServer, zkConfigProvider, timeout: 900_000 });
+  const oldKeys = dir === A_DIR ? globalThis.__qvOldSpendKeys : undefined;
+  providers.zkConfigProvider = zkConfigProvider;
+  providers.proofProvider = oldKeys ? {
+    check: async (serializedPreimage, keyLocation) => {
+      if (!oldSpendLocation(keyLocation)) return base.check(serializedPreimage, keyLocation);
+      return ledger.parseCheckResult(await postProof(config.proofServer, "/check", ledger.createCheckPayload(serializedPreimage, oldKeys.ir)));
+    },
+    lookupKey: async (keyLocation) => oldSpendLocation(keyLocation) ? oldKeys : base.lookupKey(keyLocation),
+    prove: async (serializedPreimage, keyLocation, overwriteBindingInput) => {
+      if (!oldSpendLocation(keyLocation)) return base.prove(serializedPreimage, keyLocation, overwriteBindingInput);
+      log(`old-artifact prove ${String(keyLocation).slice(0, 96)}`);
+      return postProof(config.proofServer, "/prove", ledger.createProvingPayload(serializedPreimage, overwriteBindingInput, oldKeys));
+    },
+  } : base;
+  return providers;
+}'''
+if old_bind not in text:
+    raise SystemExit("bindBundle needle missing")
+text = text.replace(old_bind, new_bind, 1)
 
 old_reg = '''    const tx = await prove(original, A_DIR, who, 0, "register", [account, key, sign(message, edSeed), pk], address);
     ops.push({ op: "register", who, tx });'''
@@ -140,23 +191,29 @@ old_old = '''  if (afterReplace.hash !== before.hash) throw new Error("applicati
     oldFailed = "old artifacts spent after the replacement";
   } catch (error) {
     oldFailed = safeError(error, secrets).slice(0, 300);
-  }'''
+  }
+  if (oldFailed === "old artifacts spent after the replacement") throw new Error(oldFailed);'''
 new_old = '''  if (afterReplace.hash !== before.hash) throw new Error("application state changed during verifier replacement");
   const oldLoaded = await artifactLoads(A_DIR, "spend");
   let oldFailed = "BLOCKED — artifact unavailable";
-  let oldClass = { class: "missing artifact", blocked: true };
+  let oldClass = { class: "missing artifact", blocked: true, transactionSubmitted: false };
   rpcLines.length = 0;
   if (oldLoaded) {
+    const oldCfg = await new NodeZkConfigProvider(A_DIR, { verify: "off" }).get("spend");
+    globalThis.__qvOldSpendKeys = { proverKey: oldCfg.proverKey, verifierKey: oldCfg.verifierKey, ir: oldCfg.zkir };
+    log("submitting preserved old spend artifact against the replaced verifier");
     try {
       await spend(original, A_DIR, "transfer", 1n, empty, holderAccount, empty, "oldVerifierRejected");
       oldFailed = "old artifacts spent after the replacement";
-      oldClass = { class: "not refused", blocked: true };
+      oldClass = { class: "not refused", blocked: false, transactionSubmitted: true };
     } catch (error) {
       oldFailed = refusalDetail(error);
       oldClass = classifyRefusal(oldFailed);
+    } finally {
+      globalThis.__qvOldSpendKeys = undefined;
     }
   }
-  if (oldFailed === "old artifacts spent after the replacement") throw new Error(oldFailed);'''
+  if (oldClass.class === "not refused") throw new Error(oldFailed);'''
 if old_old not in text:
     raise SystemExit("old-spend needle missing")
 text = text.replace(old_old, new_old, 1)
@@ -169,7 +226,7 @@ if old_new not in text:
 text = text.replace(old_new, new_new, 1)
 
 old_step5 = '''    oldArtifacts: oldFailed, newSpendTx: newTx, recoveredFromSeed: recovered,'''
-new_step5 = '''    oldArtifactLoaded: oldLoaded, oldVerifierRejected: { ...oldClass, detail: oldFailed, included: false },
+new_step5 = '''    oldArtifactLoaded: oldLoaded, oldVerifierRejected: { ...oldClass, detail: oldFailed, artifactLoaded: Boolean(oldLoaded), transactionSubmitted: Boolean(oldClass.transactionSubmitted), included: false },
     newSpendTx: newTx, stateBefore: before, stateAfter: afterNew, recoveredFromSeed: recovered,'''
 if old_step5 not in text:
     raise SystemExit("step5 needle missing")
@@ -233,8 +290,11 @@ new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
     row.block = foundTx?.block?.height ?? null;
     row.finality = row.block != null ? "included" : "not-confirmed";
   }
-  const holderBefore = before?.accounts?.find((row) => row.id === hexOf(holderAccount))?.balance ?? null;
-  const holderAfter = rolledView?.accounts?.find((row) => row.id === hexOf(holderAccount))?.balance ?? null;
+  const holderAt = (view) => view?.accounts?.find((row) => row.id === hexOf(holderAccount))?.balance ?? null;
+  const holderBefore = holderAt(before);
+  const holderAfterReplace = holderAt(afterReplace);
+  const holderAfterNew = holderAt(afterNew);
+  const holderAfterRollback = holderAt(rolledView);
   const approval = {
     approvedHash: digestsB.spend,
     committeeThreshold: 2,
@@ -250,10 +310,14 @@ new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
   const missing = required.filter((role) => !transactions[role]);
   const ids = Object.values(transactions).map((row) => row.tx);
   const duplicate = ids.length !== new Set(ids).size;
-  const oldOk = oldLoaded && !oldClass.blocked;
+  const oldSubmitted = Boolean(oldClass.transactionSubmitted);
+  const oldOk = Boolean(oldLoaded) && oldSubmitted && oldClass.blocked === false && oldClass.class !== "not refused";
   const oneOk = oneKey.status === "pass";
   const emptyOk = emptyRefusal.status === "pass";
-  const hashOk = afterReplace.hash === before.hash && rolledView.hash === before.hash;
+  const replacementPreserved = afterReplace.hash === before.hash && holderBefore === holderAfterReplace;
+  const rollbackPreserved = rolledView.hash === afterNew.hash && holderAfterNew === holderAfterRollback;
+  const spendLanded = afterNew.hash !== before.hash;
+  const hashOk = replacementPreserved && rollbackPreserved && spendLanded;
   const registryOk = approval.approvedHash === digestsB.spend && approval.replacementTransaction !== approval.approvalTransaction;
   let status = "pass";
   if (!oldLoaded || oldClass.class === "missing artifact") status = "blocked";
@@ -270,7 +334,9 @@ new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
     contractAddress: address,
     contractSourceHash: fileSha(join(REPO_ROOT, "contracts", "qvitrn-hybrid-7.compact")),
     compactVersion: "0.37.0",
-    languageVersion: "compact-0.37.0",
+    languageVersion: "0.29.0",
+    circuitHashOld: Object.fromEntries(OPS.map((op) => [op, fileSha(join(A_DIR, "zkir", `${op}.zkir`))])),
+    circuitHashNew: Object.fromEntries(OPS.map((op) => [op, fileSha(join(B_DIR, "zkir", `${op}.zkir`))])),
     runTimestamp: new Date().toISOString(),
     verifierBefore: digestsA,
     verifierAfter: digestsB,
@@ -280,8 +346,14 @@ new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
     deployTx: bag.deployTx ?? null,
     block: found,
     transactions,
-    stateSnapshots: { before, afterReplacement: afterReplace, afterRollback: rolledView },
-    holderBalance: { before: holderBefore, after: holderAfter, preserved: holderBefore === holderAfter },
+    stateSnapshots: { before, afterReplacement: afterReplace, afterNewSpend: afterNew, afterRollback: rolledView },
+    holderBalance: {
+      before: holderBefore,
+      afterReplacement: holderAfterReplace,
+      afterNewSpend: holderAfterNew,
+      afterRollback: holderAfterRollback,
+      preserved: holderBefore === holderAfterReplace && holderAfterNew === holderAfterRollback,
+    },
     approvalRegistry: approval,
     independentVerifier: { version: "indexer-readback", result: Object.values(transactions).every((row) => row.finality === "included") ? "pass" : "blocked" },
     steps,
