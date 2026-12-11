@@ -14,7 +14,7 @@ function uniqueTx(role, tx) {
 }
 function classifyRefusal(text) {
   const t = String(text || "");
-  if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT|BLOCKED — artifact unavailable|ProviderEraUnsupportedError|before any proof was requested|serves no era/i.test(t)) return { class: "missing artifact", blocked: true, transactionSubmitted: false };
+  if (/ZKArtifactNotFoundError|artifact unavailable|ENOENT|BLOCKED — artifact unavailable|ProviderEraUnsupportedError|before any proof was requested|serves no era|era entries are missing/i.test(t)) return { class: "missing artifact", blocked: true, transactionSubmitted: false };
   if (/old-artifact \/(prove|check) refused|Failed Proof Server|Proof Server request failed/i.test(t)) return { class: "infrastructure failure", blocked: true, transactionSubmitted: false };
   if (/Custom error:\s*196|insufficient dust|fee failure/i.test(t)) return { class: "fee failure", blocked: true, transactionSubmitted: /Custom error|Invalid Transaction/i.test(t) };
   const code = t.match(/Custom error:\s*(\d+)/i);
@@ -118,6 +118,7 @@ function bindBundle(providers, config, dir) {
     },
   };
   providers.proofProvider = createProofProviderFromHandlers({
+    v8: undefined,
     v9: (tx) => tx.deserialize({ v9: Ledger9Transaction }).prove(proving, CostModel.initialCostModel()),
   });
   return providers;
