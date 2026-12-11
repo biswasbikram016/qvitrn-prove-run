@@ -23,6 +23,21 @@ function classifyRefusal(text) {
   if (/timeout|ECONN|indexer/i.test(t)) return { class: "infrastructure failure", blocked: true };
   return { class: "unclassified", blocked: true };
 }
+const rpcLines = [];
+for (const method of ["error", "log", "warn"]) {
+  const original = console[method].bind(console);
+  console[method] = (...args) => {
+    const line = args.map((item) => (typeof item === "string" ? item : String(item?.message || item))).join(" ");
+    if (/Custom error|Invalid Transaction|RPC-CORE/i.test(line)) rpcLines.push(line.slice(0, 300));
+    original(...args);
+  };
+}
+function refusalDetail(error) {
+  const parts = [safeError(error, secrets)];
+  try { parts.push(JSON.stringify(error, Object.getOwnPropertyNames(error))); } catch {}
+  if (rpcLines.length) parts.push(rpcLines.slice(-4).join(" | "));
+  return parts.join(" | ").slice(0, 800);
+}
 async function artifactLoads(dir, circuit) {
   const provider = new NodeZkConfigProvider(dir, { verify: "off" });
   const key = await provider.getVerifierKey(circuit);
@@ -75,15 +90,21 @@ text = text.replace(old_base, new_base, 1)
 
 old_one = '''  } catch (error) {
     oneKey = { status: "pass", detail: safeError(error, secrets).slice(0, 400) };
-  }'''
+  }
+  steps.push({ id: 3, name: "one-key-refused", ...oneKey });
+  if (oneKey.status !== "pass") throw new Error("one committee key was enough");'''
 new_one = '''  } catch (error) {
-    const detail = safeError(error, secrets).slice(0, 800);
+    const detail = refusalDetail(error);
     const classification = classifyRefusal(detail);
     oneKey = {
       status: classification.blocked ? "blocked" : "pass",
-      detail, classification, transactionSubmitted: false, included: false, stateMutation: false,
+      detail, classification,
+      transactionSubmitted: /Custom error|Invalid Transaction/i.test(detail),
+      included: false, stateMutation: false,
     };
-  }'''
+  }
+  steps.push({ id: 3, name: "one-key-refused", ...oneKey });
+  if (oneKey.status === "fail") throw new Error("one committee key was enough");'''
 if old_one not in text:
     raise SystemExit("one-key needle missing")
 text = text.replace(old_one, new_one, 1)
@@ -154,15 +175,23 @@ if old_rot not in text:
 text = text.replace(old_rot, new_rot, 1)
 
 old_empty = '''    emptyRefusal = { status: "pass", detail: safeError(error, secrets).slice(0, 400) };'''
-new_empty = '''    const detail = safeError(error, secrets).slice(0, 800);
+new_empty = '''    const detail = refusalDetail(error);
     const classification = classifyRefusal(detail);
     emptyRefusal = {
       status: classification.blocked ? "blocked" : "pass",
-      detail, classification, transactionSubmitted: false, included: false, stateMutation: false,
+      detail, classification,
+      transactionSubmitted: /Custom error|Invalid Transaction/i.test(detail),
+      included: false, stateMutation: false,
     };'''
 if old_empty not in text:
     raise SystemExit("empty needle missing")
 text = text.replace(old_empty, new_empty, 1)
+
+old_fail = '''    writeRecord({ profile: "qvitrn-hybrid-7", status: "fail", level: "L4", reason, steps: [], secrets: "none" });'''
+new_fail = '''    writeRecord({ profile: "qvitrn-hybrid-7", status: "fail", level: "L4", reason, steps, secrets: "none" });'''
+if old_fail not in text:
+    raise SystemExit("fail record needle missing")
+text = text.replace(old_fail, new_fail, 1)
 
 old_write = '''  const found = bag.deployTx ? await indexerLookup(bag.deployTx, config.indexer).catch(() => null) : null;
   writeRecord({
