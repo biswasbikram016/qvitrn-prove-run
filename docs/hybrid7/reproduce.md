@@ -6,7 +6,9 @@ Preview only. Use your own fee wallet. Do not put a seed in the repository, a lo
 
 The same nine steps as [the rehearsal note](https://github.com/BikramBiswas786/qvitrn-mode1/blob/agent/61-hybrid7/docs/hybrid7/rehearsal.md). The record status is `pass` only when each chain step has a public transaction reference, one committee key is refused, two keys replace every verifier key, the application state hash does not change, the old artifacts fail, the new artifacts spend, rollback restores the old artifacts, the committee counter increments, and an empty committee refuses a later replacement.
 
-Do not use the word automatic. One pass is not an outside review.
+The Actions conclusion must also be `success`. A cancelled job is not a pass, even if a log line said pass before the cancel.
+
+Do not use the word automatic. One completed pass is not an outside review.
 
 ## Run it
 
@@ -18,7 +20,9 @@ Do not use the word automatic. One pass is not an outside review.
 6. Run `node scripts/hybrid7/run-rehearsal.mjs`.
 7. Read `evidence/rehearsal.json`. Status `pass`, `blocked`, or `fail` is the result. A tooling failure is `blocked`. A failed check is `fail`.
 
-The private CI run of that same pipeline is [run 48614647270](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48614647270). A second run of the same workflow commit, [48655237855](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48655237855), printed pass for contract `904a6e3192cc9fb45ca45356f0770e3f0c094ccb02dde06b7854a21f7d74abe4`, deploy `00e21646ee18af061acc55e5f115f3dbe41cfcc8972a57713a50377f07595ddbc2`, block 486605. The saved record is `evidence/rehearsal-run16.json`. The GitHub conclusion is cancelled because the process did not exit after writing that file. An outside reviewer has not reproduced it.
+The completed private CI pass is [run 48614647270](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48614647270), conclusion `success`.
+
+[Run 48655237855](https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48655237855) is run 16. Its conclusion is `cancelled`, not `success`. It is not a second pass. The file `evidence/rehearsal-run16.json` was uploaded from that cancelled job. Do not use it as a completed reproduction.
 
 ## Known labels from run 15
 
