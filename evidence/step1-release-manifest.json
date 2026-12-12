@@ -1,0 +1,31 @@
+{
+  "gate": "step-1-preview-evidence",
+  "status": "closed",
+  "statement": "Hybrid-7 Preview demonstrates governed verifier replacement and rollback with explicit refusal of an available old verifier, preserved holder state, and inspectable transaction evidence.",
+  "workflowUrl": "https://github.com/biswasbikram016/qvitrn-prove-run/actions/runs/48933665960",
+  "runNumber": 31,
+  "attempt": 2,
+  "commit": "217f3092cba31718c811a07934a8be1c9e29b51a",
+  "contractAddress": "0e08840588ea01fd61bbefbdcf12ecbf36d99f2a793808f588cde05f93af2659",
+  "network": "preview",
+  "chainId": "preview",
+  "compactVersion": "0.37.0",
+  "languageVersion": "0.29.0",
+  "artifactDigest": "sha256:a7a97325e475a46ccf72e311815cc354120649666af7402eb244b91473c0b1e8",
+  "evidenceFile": "evidence/rehearsal-run31.json",
+  "independentVerifierFile": "evidence/independent-verifier-run31.json",
+  "approvalRegistryAddress": "cb7e2176478b40ac70ef7ac32e43298b2544dbb3c84b9acbf5f82c17e5ff13ee",
+  "approvalTransaction": "005e33e4db83d1695d7eb1882d1191ea0c9328c5117a8602e1e02ccfb68cf5e04c",
+  "approvalBlock": 507504,
+  "approvalFinality": "included",
+  "replacementTransaction": "00d02daf622d029bea48b0d6d11f5ddc00f8dc4eb3d5a1cf4b5f5d43e4652564d7",
+  "enforcesVerifierKey": false,
+  "independentReread": "16/16",
+  "notClaimed": [
+    "preprod",
+    "ml-dsa-in-compact",
+    "accepted-mip",
+    "institutional-pilot",
+    "mainnet"
+  ]
+}

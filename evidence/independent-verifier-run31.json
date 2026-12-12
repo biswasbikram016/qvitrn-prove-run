@@ -1,0 +1,125 @@
+{
+  "version": "indexer-reread",
+  "indexer": "https://indexer.preview.midnight.network/api/v4/graphql",
+  "contractAddress": "0e08840588ea01fd61bbefbdcf12ecbf36d99f2a793808f588cde05f93af2659",
+  "network": "preview",
+  "checkedAt": "2026-12-12T09:06:13.458Z",
+  "result": "pass",
+  "included": 16,
+  "total": 16,
+  "checks": [
+    {
+      "role": "registerMinter",
+      "tx": "00a2b5477356ee779622f73eb696fcf087a5aa80f6937d0a24508094992727b969",
+      "block": 507377,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "registerHolder",
+      "tx": "00b0adeb2e1a4ebd4820e2049f9cb232f5f75bf2d3e662b0a5ed3e9df0d2b2cc6d",
+      "block": 507389,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "issue",
+      "tx": "007f1fbbe846b198baed191360ecbdec6dfdab4f85359353a85cf7da57f160c70a",
+      "block": 507411,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "baselineSpend",
+      "tx": "002c402d207b04a075502db9940a941d1f84c0d8c244d0428d415b383b555e1ad6",
+      "block": 507430,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "nft-mint",
+      "tx": "003fb6330b084d68b31fbe71ef95f4c7c45999d78044fd00f941358ef0c5e5b4c0",
+      "block": 507449,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "sft-mint",
+      "tx": "0077101dfebaed8edb1788d4a5277721d156b75fe2269833077fa51e2e7ede0918",
+      "block": 507468,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "data-set",
+      "tx": "00369259fc009f90e2c6801fd485281acc3b0379715c65f1d048873c091b8fd62d",
+      "block": 507487,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "replace",
+      "tx": "00d02daf622d029bea48b0d6d11f5ddc00f8dc4eb3d5a1cf4b5f5d43e4652564d7",
+      "block": 507493,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "approvalRegistryDeploy",
+      "tx": "00069194c7564436cdcbd6f8dbbc9a8694a0f39a7fef57c924d27206336d112d37",
+      "block": 507499,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "approvalRegistry",
+      "tx": "005e33e4db83d1695d7eb1882d1191ea0c9328c5117a8602e1e02ccfb68cf5e04c",
+      "block": 507504,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "newVerifierSpend",
+      "tx": "006665d906f01fa155a59a7421d36723665ca2f86efca089807e13e9492b96c29c",
+      "block": 507543,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "rollback",
+      "tx": "0005dc585592f789233e70dffc26748a59ce35df04ffd3503c2d4617078f1b0c40",
+      "block": 507547,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "postRollbackSpend",
+      "tx": "00fdfffb5bf86796d716f5959729d6beea545f95a638f79463f967a8f7f8c6ca05",
+      "block": 507568,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "authorityRotation",
+      "tx": "0039e564cbfd1549619a78707d5462dae2b698ad7ac069dfa07e1858e87448321f",
+      "block": 507572,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "deploy",
+      "tx": "000788a4a17c81a4fa89a50ebc31f261a692147d87a45bdf7474456f21b1ab80ce",
+      "block": 507356,
+      "matchesRecord": true,
+      "result": "included"
+    },
+    {
+      "role": "handoff",
+      "tx": "0015e28000542f7346e92a14226b8717f961e9698333610cd6065afe76198abbc3",
+      "block": 507361,
+      "matchesRecord": true,
+      "result": "included"
+    }
+  ],
+  "note": "Re-read of indexer receipts. Not a second proof system and not a lattice verifier."
+}
