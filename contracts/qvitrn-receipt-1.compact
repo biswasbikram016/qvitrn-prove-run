@@ -6,17 +6,17 @@ import CompactStandardLibrary;
 // transaction id. It does not insert a verifier key and does not enforce one.
 export ledger approvedHash: Bytes<32>;
 export ledger threshold: Uint<64>;
-export ledger replacement: Bytes<32>;
+export ledger replacement: Bytes<33>;
 export ledger recorded: Boolean;
 
 constructor() {
   approvedHash = pad(32, "");
   threshold = 0;
-  replacement = pad(32, "");
+  replacement = pad(33, "");
   recorded = false;
 }
 
-export circuit record(hash: Bytes<32>, thresh: Uint<64>, replacementTx: Bytes<32>): [] {
+export circuit record(hash: Bytes<32>, thresh: Uint<64>, replacementTx: Bytes<33>): [] {
   assert(recorded == false, "already");
   assert(disclose(hash) != pad(32, ""), "empty hash");
   approvedHash = disclose(hash);

@@ -207,16 +207,16 @@ new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, 
     await providers.privateStateProvider.setSigningKey(registryAddress, madeReceipt.private.signingKey);
     const receiptStates = providers.privateStateProvider.forContract(registryAddress);
     if (!(await receiptStates.get("receipt"))) await receiptStates.set("receipt", {});
-    const asBytes32 = (hex) => {
+    const asBytes = (hex, length) => {
       const clean = String(hex || "").replace(/^0x/, "");
       const raw = Buffer.from(clean, "hex");
-      const out = new Uint8Array(32);
-      out.set(raw.subarray(0, 32));
-      if (raw.length !== 32) throw new Error(`expected 32 bytes, got ${raw.length} from ${clean.slice(0, 18)}`);
+      const out = new Uint8Array(length);
+      out.set(raw.subarray(0, length));
+      if (raw.length !== length) throw new Error(`expected ${length} bytes, got ${raw.length} from ${clean.slice(0, 18)}`);
       return out;
     };
-    const hashBytes = asBytes32(digestsB.spend);
-    const replacementBytes = asBytes32(replaceTx);
+    const hashBytes = asBytes(digestsB.spend, 32);
+    const replacementBytes = asBytes(replaceTx, 33);
     log(`receipt args hash ${hashBytes.length} replacement ${replacementBytes.length}`);
     approvalTx = uniqueTx("approvalRegistry", await idOf(await submitCallTx(providers, {
       compiledContract: receiptCompiled,
