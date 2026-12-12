@@ -7,13 +7,13 @@ const INDEXER = process.env.INDEXER || "https://indexer.preview.midnight.network
 const recordPath = process.argv[2] || "evidence/rehearsal.json";
 const outPath = process.argv[3] || "evidence/independent-verifier.json";
 
-const query = `query($id: String!) { transactions(offset: { hash: $id }) { hash block { height hash } } }`;
+const query = "query($i: HexEncoded!) { transactions(offset: { identifier: $i }) { hash block { height hash timestamp } } }";
 
 async function lookup(id) {
   const res = await fetch(INDEXER, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ query, variables: { id } }),
+    body: JSON.stringify({ query, variables: { i: id } }),
   });
   if (!res.ok) throw new Error(`indexer ${res.status}`);
   const body = await res.json();

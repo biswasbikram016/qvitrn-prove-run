@@ -188,11 +188,13 @@ new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, 
   let approvalTx = null;
   let registryAddress = null;
   try {
-    const receiptMod = await import(join(REPO_ROOT, "managed", "receipt", "contract", "index.js"));
+    const receiptDir = join(REPO_ROOT, "managed", "receipt");
+    const receiptMod = await import(join(receiptDir, "contract", "index.js"));
     const receiptCompiled = CompiledContract.make("QvitrnReceipt1", receiptMod.Contract).pipe(
       CompiledContract.withWitnesses({}),
-      CompiledContract.withCompiledFileAssets(join(REPO_ROOT, "managed", "receipt")),
+      CompiledContract.withCompiledFileAssets(receiptDir),
     );
+    bindBundle(providers, config, receiptDir);
     const madeReceipt = await createUnprovenDeployTx(providers, {
       compiledContract: receiptCompiled,
       privateStateId: "receipt",
@@ -201,7 +203,7 @@ new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, 
     });
     registryAddress = madeReceipt.public.contractAddress;
     const submittedReceipt = await submitTxAsync(providers, { unprovenTx: madeReceipt.private.unprovenTx });
-    const receiptDeployTx = uniqueTx("approvalRegistryDeploy", idOf(submittedReceipt));
+    uniqueTx("approvalRegistryDeploy", idOf(submittedReceipt));
     await providers.privateStateProvider.setSigningKey(registryAddress, madeReceipt.private.signingKey);
     const receiptStates = providers.privateStateProvider.forContract(registryAddress);
     if (!(await receiptStates.get("receipt"))) await receiptStates.set("receipt", {});
@@ -217,6 +219,8 @@ new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, 
     log(`approval receipt ${registryAddress.slice(0, 8)}… ${approvalTx}`);
   } catch (error) {
     log(`approval receipt blocked: ${safeError(error, secrets).slice(0, 180)}`);
+  } finally {
+    bindBundle(providers, config, A_DIR);
   }'''
 if old_replace not in text:
     raise SystemExit("replace needle missing")

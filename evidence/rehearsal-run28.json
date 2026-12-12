@@ -1,0 +1,412 @@
+{
+  "profile": "qvitrn-hybrid-7",
+  "network": "preview",
+  "chainId": "preview",
+  "indexer": "https://indexer.preview.midnight.network/api/v4/graphql",
+  "sourceCommit": "d4d7aee6367babc85b0520bff0da502a5d26c9bf",
+  "repository": "biswasbikram016/qvitrn-prove-run",
+  "contractAddress": "31f8dd4196369bb7092ed11f65539f87da39aef766956d084d8e59edf593cc70",
+  "contractSourceHash": "504c439773d2b52fdd7664b63bb9f22d44673b37d6d531e7491387378b8679e4",
+  "compactVersion": "0.37.0",
+  "languageVersion": "0.29.0",
+  "circuitHashOld": {
+    "register": "613be410d28cb463ac0a6d24a48d8e869875979a54dd8ab9f7061d27d704cc75",
+    "spend": "aa2f0ab20bb59ace68a4f049dc8938abb9c6e7550b76512a0b5af0d45b158d51",
+    "exit": "d701a1cc545d6f91f4ffb45fde744beb184ff939efe97ff32b8a3aa182457b35"
+  },
+  "circuitHashNew": {
+    "register": "88bb325d3c8fc781ccdf30bffbf5790a62d032ad4d809829b035e932bc0ce82f",
+    "spend": "ae21440e712927eb7ece53823d488cc96c10a68d6f70b8638b7611235f71a39a",
+    "exit": "011f81fc4b472384308f475faa9ce93a439589d0492aa6600f5fa23d10d58236"
+  },
+  "runTimestamp": "2026-12-12T01:09:27.929Z",
+  "verifierBefore": {
+    "register": "e88e2c695d1acd70a988d454c99176aef287503e2edd813ab79b0d90a5a0aa77",
+    "spend": "1098de3b1bd28f302d84f7fd19ceddcd7bfc5d8ab34b689d6ac386f2ae7d7bbf",
+    "exit": "2c29546f31d85a06e23f44bb58b0d3ae39d45deed3771b69c3958f08f0bc82ef"
+  },
+  "verifierAfter": {
+    "register": "fd1f2028245894e1eecff7646436c128eb2a421435c120052c42f6e10cd13cb0",
+    "spend": "842ad806489a79af6e0ce8bc31f0ac5d53872834270a7bf56856b321ec61017d",
+    "exit": "b1ccf1e48e274858b4fc97b9ad31331dfd9918aba674414464df5121f87f19b8"
+  },
+  "status": "pass",
+  "level": "L4",
+  "address": "31f8dd4196369bb7092ed11f65539f87da39aef766956d084d8e59edf593cc70",
+  "deployTx": "003cf3764861f8baa420014195d3412befb7217ad42d6a63ce90c29a1a82eb483c",
+  "block": 502582,
+  "transactions": {
+    "registerMinter": {
+      "tx": "006174663548f4b3f0e7d1b2808f2104232aa426a066f496407c53f361e4c5ebd8",
+      "block": 502605,
+      "finality": "included"
+    },
+    "registerHolder": {
+      "tx": "00ecf5c0e86d55ec7985d53e4747051a2ef3ce69b8f1523fc8f0e65a376f6bc068",
+      "block": 502618,
+      "finality": "included"
+    },
+    "issue": {
+      "tx": "00e75f03d760df89731e2b9707a1b71bce6026cf08a3c2b0d2a567f8aa1b75152f",
+      "block": 502643,
+      "finality": "included"
+    },
+    "baselineSpend": {
+      "tx": "00de153ea262f179cefcd40d58c769d412781362b8c36526477987a01dc00cf88c",
+      "block": 502664,
+      "finality": "included"
+    },
+    "nft-mint": {
+      "tx": "00b83fe0ae101d66162053fae90fd3d68be2717b8e0a6441afbb3cdf0524eb676e",
+      "block": 502685,
+      "finality": "included"
+    },
+    "sft-mint": {
+      "tx": "009f0920bc85fb4aaed8e07740dd512347aa0bba86c75014e38ea08208aaa702c1",
+      "block": 502706,
+      "finality": "included"
+    },
+    "data-set": {
+      "tx": "00e2aa205a4bd1e2195418d3aa7d19b09e8c3078016bf9d07e3cae9c5447247436",
+      "block": 502727,
+      "finality": "included"
+    },
+    "replace": {
+      "tx": "0006dda57f326e4bf5550d4842bded96cdb4e7f88a2c8e118ecd50dcaeabed8f82",
+      "block": 502733,
+      "finality": "included"
+    },
+    "newVerifierSpend": {
+      "tx": "00509d575edd8dc8b0ad1e74d9f3b81bec21fc3d9e938ccddefa036b2dd46e7256",
+      "block": 502779,
+      "finality": "included"
+    },
+    "rollback": {
+      "tx": "0067e1e2f513f30397c58abb8eca98c53145f79130b36681e0a63545f67ce0f442",
+      "block": 502784,
+      "finality": "included"
+    },
+    "postRollbackSpend": {
+      "tx": "005d85bf981c629c2fd43de4a0e820b9b659a9a53da4a9a9f1164fb5895b1b6b35",
+      "block": 502809,
+      "finality": "included"
+    },
+    "authorityRotation": {
+      "tx": "005fc13a97a3a05b7a5e63f29b40207dab30234878583a2ce85d1d2caaff92f29e",
+      "block": 502813,
+      "finality": "included"
+    },
+    "deploy": {
+      "tx": "003cf3764861f8baa420014195d3412befb7217ad42d6a63ce90c29a1a82eb483c",
+      "block": 502582,
+      "finality": "included"
+    },
+    "handoff": {
+      "tx": "00695c503f4e59c2e079806d42605831780a17a9d30180a95b1e209a527e685ab8",
+      "block": 502587,
+      "finality": "included"
+    }
+  },
+  "stateSnapshots": {
+    "before": {
+      "profileVersion": "1",
+      "accounts": [
+        {
+          "id": "89b4eced3e6c0fac2ace0bc06e9a6011f3fed14196265935a93cab71aa8d0f2d",
+          "registered": true,
+          "key": "0a27b6d28fd1b7f018859d13a2b95e979c46637836657b532125a353cbde3c0e",
+          "cursor": "4856d62a7ef8f4723175e19128d8a2163ccf1c8d28fa4faca6671d3831e45ef2",
+          "balance": "90"
+        },
+        {
+          "id": "fec33db9b484c9ececd4795e7ed80335c8621243df6b842872254afca557f664",
+          "registered": true,
+          "key": "d6fb3a5e1cc43442ba2ff7ce76c1cd438a7c28792ace8038257c939f27d9b80b",
+          "cursor": "637572736f722d30000000000000000000000000000000000000000000000000",
+          "balance": "10"
+        }
+      ],
+      "hash": "dbc10f4895a37934f56197b27778ad5f6846be7a7b058e1246006b3d43db12fb"
+    },
+    "afterReplacement": {
+      "profileVersion": "1",
+      "accounts": [
+        {
+          "id": "89b4eced3e6c0fac2ace0bc06e9a6011f3fed14196265935a93cab71aa8d0f2d",
+          "registered": true,
+          "key": "0a27b6d28fd1b7f018859d13a2b95e979c46637836657b532125a353cbde3c0e",
+          "cursor": "4856d62a7ef8f4723175e19128d8a2163ccf1c8d28fa4faca6671d3831e45ef2",
+          "balance": "90"
+        },
+        {
+          "id": "fec33db9b484c9ececd4795e7ed80335c8621243df6b842872254afca557f664",
+          "registered": true,
+          "key": "d6fb3a5e1cc43442ba2ff7ce76c1cd438a7c28792ace8038257c939f27d9b80b",
+          "cursor": "637572736f722d30000000000000000000000000000000000000000000000000",
+          "balance": "10"
+        }
+      ],
+      "hash": "dbc10f4895a37934f56197b27778ad5f6846be7a7b058e1246006b3d43db12fb"
+    },
+    "afterNewSpend": {
+      "profileVersion": "1",
+      "accounts": [
+        {
+          "id": "89b4eced3e6c0fac2ace0bc06e9a6011f3fed14196265935a93cab71aa8d0f2d",
+          "registered": true,
+          "key": "8aeb5bb4c99c3aff27c69a963b3f51ed6d2431e5536df155eee99da159eee23e",
+          "cursor": "630aecea750c3c0783da270d16c63339bcbf9c046648d4d435171cb287e417b8",
+          "balance": "89"
+        },
+        {
+          "id": "fec33db9b484c9ececd4795e7ed80335c8621243df6b842872254afca557f664",
+          "registered": true,
+          "key": "d6fb3a5e1cc43442ba2ff7ce76c1cd438a7c28792ace8038257c939f27d9b80b",
+          "cursor": "637572736f722d30000000000000000000000000000000000000000000000000",
+          "balance": "11"
+        }
+      ],
+      "hash": "4cb00b9aa6ec353adcfc8b8af13bac3182bd13cfe7aa29ef3f11f33651fd3216"
+    },
+    "afterRollback": {
+      "profileVersion": "1",
+      "accounts": [
+        {
+          "id": "89b4eced3e6c0fac2ace0bc06e9a6011f3fed14196265935a93cab71aa8d0f2d",
+          "registered": true,
+          "key": "8aeb5bb4c99c3aff27c69a963b3f51ed6d2431e5536df155eee99da159eee23e",
+          "cursor": "630aecea750c3c0783da270d16c63339bcbf9c046648d4d435171cb287e417b8",
+          "balance": "89"
+        },
+        {
+          "id": "fec33db9b484c9ececd4795e7ed80335c8621243df6b842872254afca557f664",
+          "registered": true,
+          "key": "d6fb3a5e1cc43442ba2ff7ce76c1cd438a7c28792ace8038257c939f27d9b80b",
+          "cursor": "637572736f722d30000000000000000000000000000000000000000000000000",
+          "balance": "11"
+        }
+      ],
+      "hash": "4cb00b9aa6ec353adcfc8b8af13bac3182bd13cfe7aa29ef3f11f33651fd3216"
+    }
+  },
+  "holderBalance": {
+    "before": "10",
+    "afterReplacement": "10",
+    "afterNewSpend": "11",
+    "afterRollback": "11",
+    "preserved": true
+  },
+  "approvalRegistry": {
+    "approvedHash": "842ad806489a79af6e0ce8bc31f0ac5d53872834270a7bf56856b321ec61017d",
+    "committeeThreshold": 2,
+    "committee": [
+      "4ed2cebed0cfa2011347d329fea3ff6cbb9bd2f5bbefda6baf38babfda71a6c6",
+      "0d91ca5591e17c6185539f8836d8f78696d8f0d342dfc7a9507375d13efe8f84",
+      "a701da669b6760e35e17749c982cec84601eb93e36e9857eb0acf222cce003bc"
+    ],
+    "approvalTransaction": null,
+    "registryContractAddress": null,
+    "registryState": "local-receipt",
+    "replacementTransaction": "0006dda57f326e4bf5550d4842bded96cdb4e7f88a2c8e118ecd50dcaeabed8f82",
+    "enforcesVerifierKey": false,
+    "distinctFromReplacement": true
+  },
+  "independentVerifier": {
+    "version": "indexer-readback",
+    "result": "pass"
+  },
+  "steps": [
+    {
+      "id": 1,
+      "name": "baseline",
+      "status": "pass",
+      "tx": "003cf3764861f8baa420014195d3412befb7217ad42d6a63ce90c29a1a82eb483c",
+      "handoffTx": "00695c503f4e59c2e079806d42605831780a17a9d30180a95b1e209a527e685ab8",
+      "ops": [
+        {
+          "op": "register",
+          "who": "minter",
+          "tx": "006174663548f4b3f0e7d1b2808f2104232aa426a066f496407c53f361e4c5ebd8"
+        },
+        {
+          "op": "register",
+          "who": "holder",
+          "tx": "00ecf5c0e86d55ec7985d53e4747051a2ef3ce69b8f1523fc8f0e65a376f6bc068"
+        },
+        {
+          "op": "issue",
+          "tx": "00e75f03d760df89731e2b9707a1b71bce6026cf08a3c2b0d2a567f8aa1b75152f"
+        },
+        {
+          "op": "transfer",
+          "tx": "00de153ea262f179cefcd40d58c769d412781362b8c36526477987a01dc00cf88c"
+        },
+        {
+          "op": "nft-mint",
+          "tx": "00b83fe0ae101d66162053fae90fd3d68be2717b8e0a6441afbb3cdf0524eb676e"
+        },
+        {
+          "op": "sft-mint",
+          "tx": "009f0920bc85fb4aaed8e07740dd512347aa0bba86c75014e38ea08208aaa702c1"
+        },
+        {
+          "op": "data-set",
+          "tx": "00e2aa205a4bd1e2195418d3aa7d19b09e8c3078016bf9d07e3cae9c5447247436"
+        },
+        {
+          "op": "transfer",
+          "tx": "00509d575edd8dc8b0ad1e74d9f3b81bec21fc3d9e938ccddefa036b2dd46e7256"
+        },
+        {
+          "op": "transfer",
+          "tx": "005d85bf981c629c2fd43de4a0e820b9b659a9a53da4a9a9f1164fb5895b1b6b35"
+        }
+      ],
+      "address": "31f8dd4196369bb7092ed11f65539f87da39aef766956d084d8e59edf593cc70",
+      "appHash": "dbc10f4895a37934f56197b27778ad5f6846be7a7b058e1246006b3d43db12fb",
+      "accountIds": [
+        "89b4eced3e6c0fac2ace0bc06e9a6011f3fed14196265935a93cab71aa8d0f2d",
+        "fec33db9b484c9ececd4795e7ed80335c8621243df6b842872254afca557f664"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "variant-build",
+      "status": "pass",
+      "level": "L2",
+      "original": {
+        "register": "e88e2c695d1acd70a988d454c99176aef287503e2edd813ab79b0d90a5a0aa77",
+        "spend": "1098de3b1bd28f302d84f7fd19ceddcd7bfc5d8ab34b689d6ac386f2ae7d7bbf",
+        "exit": "2c29546f31d85a06e23f44bb58b0d3ae39d45deed3771b69c3958f08f0bc82ef"
+      },
+      "variant": {
+        "register": "fd1f2028245894e1eecff7646436c128eb2a421435c120052c42f6e10cd13cb0",
+        "spend": "842ad806489a79af6e0ce8bc31f0ac5d53872834270a7bf56856b321ec61017d",
+        "exit": "b1ccf1e48e274858b4fc97b9ad31331dfd9918aba674414464df5121f87f19b8"
+      },
+      "note": "same arguments and ledger layout; one extra witness constraint in register, spend, and exit"
+    },
+    {
+      "id": 3,
+      "name": "one-key-refused",
+      "status": "pass",
+      "detail": "Transaction submission error | {} | 2026-12-12 00:59:36 RPC-CORE: submitAndWatchExtrinsic(extrinsic: Extrinsic): ExtrinsicStatus:: 1010: Invalid Transaction: Custom error: 136  | 2026-12-12 00:59:36 RPC-CORE: submitAndWatchExtrinsic(extrinsic: Extrinsic): ExtrinsicStatus:: 1010: Invalid Transaction: Custom error: 136 ",
+      "classification": {
+        "class": "node refusal",
+        "code": "136",
+        "blocked": false,
+        "transactionSubmitted": true
+      },
+      "transactionSubmitted": true,
+      "included": false,
+      "stateMutation": false
+    },
+    {
+      "id": 4,
+      "name": "replace",
+      "status": "pass",
+      "tx": "0006dda57f326e4bf5550d4842bded96cdb4e7f88a2c8e118ecd50dcaeabed8f82"
+    },
+    {
+      "id": 5,
+      "name": "verify-after",
+      "status": "pass",
+      "appHash": "dbc10f4895a37934f56197b27778ad5f6846be7a7b058e1246006b3d43db12fb",
+      "unchanged": true,
+      "oldArtifactLoaded": true,
+      "oldVerifierRejected": {
+        "class": "node refusal",
+        "code": "115",
+        "blocked": false,
+        "transactionSubmitted": true,
+        "detail": "submitTx rejected the transaction (circuit 'spend'). The provider's own failure is on `cause`, with its message redacted of anything that could carry transaction or witness material; read the provider's own logs for the unredacted detail. | (FiberFailure) SubmissionError: Transaction submission error | SubmissionError: Transaction submission error | SubmissionError: Transaction submission failed | RpcError: 1010: Invalid Transaction: Custom error: 115 | {\"stack\":\"ProviderFailedError: submitTx rejected the transaction (circuit 'spend'). The provider's own failure is on `cause`, with its message redacted of anything that could carry transaction or witness material; read the provider's own logs for the unredacted detail.\\n    at atProviderMethod (file:///home/runner/work/qvitrn-prove-run/qvit",
+        "artifactLoaded": true,
+        "included": false
+      },
+      "newSpendTx": "00509d575edd8dc8b0ad1e74d9f3b81bec21fc3d9e938ccddefa036b2dd46e7256",
+      "stateBefore": {
+        "profileVersion": "1",
+        "accounts": [
+          {
+            "id": "89b4eced3e6c0fac2ace0bc06e9a6011f3fed14196265935a93cab71aa8d0f2d",
+            "registered": true,
+            "key": "0a27b6d28fd1b7f018859d13a2b95e979c46637836657b532125a353cbde3c0e",
+            "cursor": "4856d62a7ef8f4723175e19128d8a2163ccf1c8d28fa4faca6671d3831e45ef2",
+            "balance": "90"
+          },
+          {
+            "id": "fec33db9b484c9ececd4795e7ed80335c8621243df6b842872254afca557f664",
+            "registered": true,
+            "key": "d6fb3a5e1cc43442ba2ff7ce76c1cd438a7c28792ace8038257c939f27d9b80b",
+            "cursor": "637572736f722d30000000000000000000000000000000000000000000000000",
+            "balance": "10"
+          }
+        ],
+        "hash": "dbc10f4895a37934f56197b27778ad5f6846be7a7b058e1246006b3d43db12fb"
+      },
+      "stateAfter": {
+        "profileVersion": "1",
+        "accounts": [
+          {
+            "id": "89b4eced3e6c0fac2ace0bc06e9a6011f3fed14196265935a93cab71aa8d0f2d",
+            "registered": true,
+            "key": "8aeb5bb4c99c3aff27c69a963b3f51ed6d2431e5536df155eee99da159eee23e",
+            "cursor": "630aecea750c3c0783da270d16c63339bcbf9c046648d4d435171cb287e417b8",
+            "balance": "89"
+          },
+          {
+            "id": "fec33db9b484c9ececd4795e7ed80335c8621243df6b842872254afca557f664",
+            "registered": true,
+            "key": "d6fb3a5e1cc43442ba2ff7ce76c1cd438a7c28792ace8038257c939f27d9b80b",
+            "cursor": "637572736f722d30000000000000000000000000000000000000000000000000",
+            "balance": "11"
+          }
+        ],
+        "hash": "4cb00b9aa6ec353adcfc8b8af13bac3182bd13cfe7aa29ef3f11f33651fd3216"
+      },
+      "recoveredFromSeed": true
+    },
+    {
+      "id": 6,
+      "name": "rollback",
+      "status": "pass",
+      "tx": "0067e1e2f513f30397c58abb8eca98c53145f79130b36681e0a63545f67ce0f442",
+      "oldSpendTx": "005d85bf981c629c2fd43de4a0e820b9b659a9a53da4a9a9f1164fb5895b1b6b35",
+      "stateAfterReplaceStillThere": true
+    },
+    {
+      "id": 7,
+      "name": "authority-rotation",
+      "status": "pass",
+      "tx": "005fc13a97a3a05b7a5e63f29b40207dab30234878583a2ce85d1d2caaff92f29e",
+      "counter": 4,
+      "threshold": 2,
+      "length": 3
+    },
+    {
+      "id": 8,
+      "name": "empty-committee-contrast",
+      "address": "18a4c7559cd651403f12e53e25a267869c1561e3f9c0838264cd419c34dbce0d",
+      "lockTx": "006cfde9fd33f554176e84baf89488e73ca0982d56a58eccaefe12d71d4cfb11e7",
+      "status": "pass",
+      "detail": "Transaction submission error | {} | 2026-12-12 01:09:25 RPC-CORE: submitAndWatchExtrinsic(extrinsic: Extrinsic): ExtrinsicStatus:: 1010: Invalid Transaction: Custom error: 134  | 2026-12-12 01:09:25 RPC-CORE: submitAndWatchExtrinsic(extrinsic: Extrinsic): ExtrinsicStatus:: 1010: Invalid Transaction: Custom error: 134 ",
+      "classification": {
+        "class": "node refusal",
+        "code": "134",
+        "blocked": false,
+        "transactionSubmitted": true
+      },
+      "transactionSubmitted": true,
+      "included": false,
+      "stateMutation": false
+    },
+    {
+      "id": 9,
+      "name": "client-follow",
+      "status": "pass",
+      "replaced": "qvitrn-hybrid-7b",
+      "rolledBack": "qvitrn-hybrid-7"
+    }
+  ],
+  "secrets": "none"
+}
