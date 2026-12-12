@@ -184,7 +184,40 @@ if old_one not in text:
 text = text.replace(old_one, new_one, 1)
 
 old_replace = '''  const replaceTx = await replaceKeys(fee, config.indexer, address, B_DIR, signers);'''
-new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, config.indexer, address, B_DIR, signers));'''
+new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, config.indexer, address, B_DIR, signers));
+  let approvalTx = null;
+  let registryAddress = null;
+  try {
+    const receiptMod = await import(join(REPO_ROOT, "managed", "receipt", "contract", "index.js"));
+    const receiptCompiled = CompiledContract.make("QvitrnReceipt1", receiptMod.Contract).pipe(
+      CompiledContract.withWitnesses({}),
+      CompiledContract.withCompiledFileAssets(join(REPO_ROOT, "managed", "receipt")),
+    );
+    const madeReceipt = await createUnprovenDeployTx(providers, {
+      compiledContract: receiptCompiled,
+      privateStateId: "receipt",
+      initialPrivateState: {},
+      args: [],
+    });
+    registryAddress = madeReceipt.public.contractAddress;
+    const submittedReceipt = await submitTxAsync(providers, { unprovenTx: madeReceipt.private.unprovenTx });
+    const receiptDeployTx = uniqueTx("approvalRegistryDeploy", idOf(submittedReceipt));
+    await providers.privateStateProvider.setSigningKey(registryAddress, madeReceipt.private.signingKey);
+    const receiptStates = providers.privateStateProvider.forContract(registryAddress);
+    if (!(await receiptStates.get("receipt"))) await receiptStates.set("receipt", {});
+    const hashBytes = Uint8Array.from(Buffer.from(digestsB.spend, "hex"));
+    const replacementBytes = Uint8Array.from(Buffer.from(replaceTx, "hex"));
+    approvalTx = uniqueTx("approvalRegistry", await idOf(await submitCallTx(providers, {
+      compiledContract: receiptCompiled,
+      contractAddress: registryAddress,
+      privateStateId: "receipt",
+      circuitId: "record",
+      args: [hashBytes, 2n, replacementBytes],
+    })));
+    log(`approval receipt ${registryAddress.slice(0, 8)}… ${approvalTx}`);
+  } catch (error) {
+    log(`approval receipt blocked: ${safeError(error, secrets).slice(0, 180)}`);
+  }'''
 if old_replace not in text:
     raise SystemExit("replace needle missing")
 text = text.replace(old_replace, new_replace, 1)
@@ -324,12 +357,12 @@ new_write = '''  if (bag.deployTx) uniqueTx("deploy", bag.deployTx);
     approvedHash: digestsB.spend,
     committeeThreshold: 2,
     committee: (bag.members || []).map((member) => sha256Hex(Buffer.from(String(member.verifyingKey?.value || member.verifyingKey || ""), "hex"))),
-    approvalTransaction: null,
-    registryContractAddress: null,
-    registryState: "local-receipt",
+    approvalTransaction: approvalTx,
+    registryContractAddress: registryAddress,
+    registryState: approvalTx ? "on-chain-receipt" : "local-receipt",
     replacementTransaction: replaceTx,
     enforcesVerifierKey: false,
-    distinctFromReplacement: true,
+    distinctFromReplacement: approvalTx !== replaceTx,
   };
   const required = ["deploy", "registerMinter", "registerHolder", "issue", "baselineSpend", "replace", "newVerifierSpend", "rollback", "postRollbackSpend", "authorityRotation"];
   const missing = required.filter((role) => !transactions[role]);

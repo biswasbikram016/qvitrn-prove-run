@@ -73,7 +73,17 @@ jobs:
           test -x "$dest/zkir-v3"
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7.compact managed/hybrid7
           sh scripts/hybrid7/compile-keys.sh contracts/qvitrn-hybrid-7b.compact managed/hybrid7b
-          find managed/hybrid7 managed/hybrid7b \( -name '*.bzkir' -o -name '*.verifier' \) | sort
+          cp "$GITHUB_WORKSPACE/contracts/qvitrn-receipt-1.compact" contracts/qvitrn-receipt-1.compact
+          compact compile --skip-zk contracts/qvitrn-receipt-1.compact managed/receipt
+          mkdir -p managed/receipt/keys managed/receipt/zkir
+          tmp=$(mktemp -d)
+          mkdir -p "$tmp/zkir" "$tmp/keys"
+          cp managed/receipt/zkir/record.zkir "$tmp/zkir/"
+          "$dest/zkir-v3" compile-many "$tmp/zkir" "$tmp/keys"
+          cp "$tmp/keys/record.prover" "$tmp/keys/record.verifier" managed/receipt/keys/
+          cp "$tmp/zkir/record.bzkir" managed/receipt/zkir/
+          rm -rf "$tmp"
+          find managed/hybrid7 managed/hybrid7b managed/receipt \( -name '*.bzkir' -o -name '*.verifier' \) | sort
           df -h /
       - name: proof server 9.0.2
         run: |
@@ -92,10 +102,16 @@ jobs:
       - name: rehearse
         working-directory: mode1
         run: node scripts/hybrid7/run-rehearsal.mjs
+      - name: independent verifier
+        if: always()
+        working-directory: mode1
+        run: node "$GITHUB_WORKSPACE/scripts/independent-verifier.mjs" evidence/rehearsal.json evidence/independent-verifier.json
       - name: upload rehearsal record
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hybrid7-rehearsal
-          path: mode1/evidence/rehearsal.json
+          path: |
+            mode1/evidence/rehearsal.json
+            mode1/evidence/independent-verifier.json
           if-no-files-found: ignore
