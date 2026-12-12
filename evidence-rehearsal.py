@@ -207,8 +207,17 @@ new_replace = '''  const replaceTx = uniqueTx("replace", await replaceKeys(fee, 
     await providers.privateStateProvider.setSigningKey(registryAddress, madeReceipt.private.signingKey);
     const receiptStates = providers.privateStateProvider.forContract(registryAddress);
     if (!(await receiptStates.get("receipt"))) await receiptStates.set("receipt", {});
-    const hashBytes = Uint8Array.from(Buffer.from(digestsB.spend, "hex"));
-    const replacementBytes = Uint8Array.from(Buffer.from(replaceTx, "hex"));
+    const asBytes32 = (hex) => {
+      const clean = String(hex || "").replace(/^0x/, "");
+      const raw = Buffer.from(clean, "hex");
+      const out = new Uint8Array(32);
+      out.set(raw.subarray(0, 32));
+      if (raw.length !== 32) throw new Error(`expected 32 bytes, got ${raw.length} from ${clean.slice(0, 18)}`);
+      return out;
+    };
+    const hashBytes = asBytes32(digestsB.spend);
+    const replacementBytes = asBytes32(replaceTx);
+    log(`receipt args hash ${hashBytes.length} replacement ${replacementBytes.length}`);
     approvalTx = uniqueTx("approvalRegistry", await idOf(await submitCallTx(providers, {
       compiledContract: receiptCompiled,
       contractAddress: registryAddress,
